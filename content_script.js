@@ -241,9 +241,7 @@ function isSolutionItem(title, itemType) {
   return (
     tClean.includes('model answer') ||
     tClean.includes('detailedsolution') ||
-    tClean.includes('detailed solution') ||
-    tClean.includes('solution') ||
-    tClean.includes('solved')
+    /\b(solutions?|solved)\b/.test(tClean)
   );
 }
 
@@ -251,40 +249,44 @@ function classifyItemCategory(title, itemType) {
   const t = (title || "").toLowerCase();
   const it = (itemType || "").toLowerCase();
 
+  // Whole words only, so "syllabus" or "available" don't count as labs
+  const mentionsLab = /\blabs?\b/.test(t);
+  const isInLab = /\bin[-\s]lab\b/.test(t) && !it.includes('lab');
+
   // 1. Solution (takes precedence over sheet, lecture, or quiz)
   if (isSolutionItem(t, it)) {
     return "Solutions";
   }
 
   // 2. Projects (explicitly separated from Assignments)
-  if (it.includes('project') || t.includes('project')) {
+  if (it.includes('project') || /\bprojects?\b/.test(t)) {
     return "Projects";
   }
 
   // 3. Assignments
-  if ((it.includes('assignment') || t.includes('assignment') || t.includes('in-lab')) &&
+  if ((it.includes('assignment') || t.includes('assignment') || isInLab) &&
       !t.startsWith('lecture') && !t.startsWith('tutorial')) {
     return "Assignments";
   }
 
   // 4. Lectures
   if ((it.includes('lecture') || t.startsWith('lecture') || t.startsWith('lectures')) &&
-      !t.includes('lab') && !t.includes('tutorial')) {
+      !mentionsLab && !t.includes('tutorial')) {
     return "Lectures";
   }
 
   // 5. Tutorials
-  if (it.includes('tutorial') || t.startsWith('tutorial') || t.includes('tut ')) {
+  if (it.includes('tutorial') || t.startsWith('tutorial') || /\btut\b/.test(t)) {
     return "Tutorials";
   }
 
   // 6. Labs & Quizzes
-  if (it.includes('lab') || t.includes('lab') || t.includes('quiz') || t.includes('vm installation')) {
+  if (it.includes('lab') || mentionsLab || t.includes('quiz') || t.includes('vm installation')) {
     return "Labs & Quizzes";
   }
 
   // 7. Sheets & Exercises
-  if (t.includes('sheet') || it.includes('sheet') || it.includes('exercise') || t.includes('exercise')) {
+  if (/\b(?:work)?sheets?\b/.test(t) || it.includes('sheet') || it.includes('exercise') || t.includes('exercise')) {
     return "Sheets & Exercises";
   }
 

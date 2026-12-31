@@ -1,5 +1,5 @@
 // background_script.js
-// GUC CMS Downloader v3.3.1
+// GUC CMS Downloader
 // Manifest V3 Service Worker (Chrome/Brave) & Background Script (Firefox)
 
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : (typeof chrome !== 'undefined' ? chrome : null);
@@ -70,6 +70,17 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       sendResponse(res);
     });
     return true; // Keep message channel open for async response
+  } else if (request.action === "getLatestRelease") {
+    // Firefox updates the add-on itself through docs/updates.json
+    if (isFirefox) {
+      sendResponse({});
+      return;
+    }
+    fetch("https://api.github.com/repos/Sirye8/guc-cms-downloader/releases/latest")
+      .then(res => res.ok ? res.json() : {})
+      .then(release => sendResponse({ version: (release.tag_name || "").replace(/^v/, "") }))
+      .catch(() => sendResponse({}));
+    return true;
   } else if (request.action === "bulkDownloadFiles") {
     const items = request.items || [];
     const tabId = sender && sender.tab ? sender.tab.id : null;

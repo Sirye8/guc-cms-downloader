@@ -1,5 +1,5 @@
 // content_script.js
-// GUC CMS Downloader v3.3.1
+// GUC CMS Downloader
 console.log("GUC CMS Downloader content script loaded");
 
 const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser : (typeof chrome !== 'undefined' ? chrome : null);
@@ -7,6 +7,7 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 // --- Storage Keys ---
 const STORAGE_KEY_DOWNLOADED = 'guc_cms_downloaded_items_v2';
 const STORAGE_KEY_FOLDER_SETTINGS = 'guc_cms_folder_settings_v3';
+const STORAGE_KEY_UPDATE_CHECK = 'guc_cms_update_check_v1';
 const STORAGE_KEY_GENERAL_SETTINGS = 'guc_cms_general_settings_v1';
 
 // --- Folder Organization Settings ---
@@ -59,6 +60,7 @@ function getDefaultGeneralSettings() {
     autoMarkDownloaded: true,
     highlightSelectedCards: true,
     showToasts: true,
+    checkForUpdates: true,
     defaultView: 'all' // 'all' | 'undownloaded'
   };
 }
@@ -1093,6 +1095,38 @@ function toggleCategoryFilter(cat) {
   refreshFilterCountsAndViews();
 }
 
+// --- Update Notice ---
+const extensionVersion = browserAPI.runtime.getManifest().version;
+
+function isNewerVersion(candidate, current) {
+  const a = candidate.split('.').map(Number);
+  const b = current.split('.').map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) > (b[i] || 0);
+  }
+  return false;
+}
+
+// Asks GitHub for the latest release at most once a day
+async function showUpdateNotice(link) {
+  link.hidden = true;
+  if (!getGeneralSettings().checkForUpdates) return;
+  try {
+    let check = JSON.parse(localStorage.getItem(STORAGE_KEY_UPDATE_CHECK) || '{}');
+    if (!(Date.now() - check.checkedAt < 24 * 60 * 60 * 1000)) {
+      const release = await browserAPI.runtime.sendMessage({ action: "getLatestRelease" });
+      check = { checkedAt: Date.now(), version: (release && release.version) || "" };
+      localStorage.setItem(STORAGE_KEY_UPDATE_CHECK, JSON.stringify(check));
+    }
+    if (check.version && isNewerVersion(check.version, extensionVersion)) {
+      link.textContent = `Update to v${check.version}`;
+      link.hidden = false;
+    }
+  } catch (e) {
+    console.warn("GUC CMS Downloader: Update check failed", e);
+  }
+}
+
 // --- Main Page Processor ---
 function processWeeks() {
   const weekBlocks = document.querySelectorAll('div.card.mb-5.weeksdata');
@@ -1244,6 +1278,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
         <span class="badge badge-secondary ml-2 font-weight-normal">${escapeHtml(courseMeta.courseCode)}</span>
       </div>
       <div class="d-flex align-items-center flex-wrap mt-2 mt-md-0" style="gap: 8px;">
+        <a class="btn btn-warning btn-sm font-weight-bold" id="guc-update-link" href="https://github.com/Sirye8/guc-cms-downloader/releases/latest" target="_blank" rel="noopener noreferrer" hidden></a>
         <button type="button" class="btn btn-outline-light btn-sm guc-header-btn" id="guc-toggle-folders-btn">
           <i class="fa fa-folder-open mr-1"></i> Folders
         </button>
@@ -1405,6 +1440,14 @@ function addGlobalBulkPanel(allItems, courseMeta) {
             <small class="text-muted d-block">Display floating progress cards in bottom right corner during downloads.</small>
           </div>
 
+          <div class="custom-control custom-switch mb-3">
+            <input type="checkbox" class="custom-control-input" id="guc-setting-check-updates" ${genSettings.checkForUpdates ? 'checked' : ''}>
+            <label class="custom-control-label small font-weight-bold" for="guc-setting-check-updates" style="cursor: pointer;">
+              Tell me about new versions
+            </label>
+            <small class="text-muted d-block">Asks GitHub once a day. Not needed in Firefox, which updates add-ons itself.</small>
+          </div>
+
           <div class="pt-2 border-top mt-3">
             <label class="small font-weight-bold text-danger mb-1">Storage & Reset Actions</label>
             <div class="d-flex flex-wrap" style="gap: 8px;">
@@ -1426,7 +1469,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
       <div class="d-flex justify-content-between align-items-center flex-wrap pb-2 mb-3 border-bottom">
         <div class="d-flex align-items-center flex-wrap">
           <h5 class="mb-0 font-weight-bold text-dark mr-2" style="font-size: 15px;">GUC CMS Downloader</h5>
-          <span class="badge badge-primary mr-2" style="font-size: 11px; padding: 4px 8px;">v3.3.1</span>
+          <span class="badge badge-primary mr-2" style="font-size: 11px; padding: 4px 8px;">v${extensionVersion}</span>
           <span class="badge badge-secondary mr-2" style="font-size: 11px;">Manifest V3</span>
           <span class="badge badge-light border text-muted" style="font-size: 11px;">Firefox &bull; Brave &bull; Chrome</span>
         </div>
@@ -1478,7 +1521,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
             </h6>
             <div class="small text-muted" style="line-height: 1.5;">
               Created by <strong>Sirye8</strong> for GUC students.<br>
-              Open source under the <strong>GPL-3.0 License</strong>.<br>
+              Open source under the <strong>MPL-2.0 license</strong>.<br>
               Contributions and issues welcome on GitHub.
             </div>
           </div>
@@ -1787,6 +1830,16 @@ function addGlobalBulkPanel(allItems, courseMeta) {
     });
   }
 
+  const updateLink = panel.querySelector('#guc-update-link');
+  const checkUpdatesCb = panel.querySelector('#guc-setting-check-updates');
+  checkUpdatesCb.addEventListener('change', () => {
+    const cur = getGeneralSettings();
+    cur.checkForUpdates = checkUpdatesCb.checked;
+    saveGeneralSettings(cur);
+    showUpdateNotice(updateLink);
+  });
+  showUpdateNotice(updateLink);
+
   const clearHistoryBtn = panel.querySelector('#guc-clear-history-btn');
   if (clearHistoryBtn) {
     clearHistoryBtn.addEventListener('click', (e) => {
@@ -1830,6 +1883,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
         autoMarkCb.checked = newGen.autoMarkDownloaded;
         highlightCardsCb.checked = newGen.highlightSelectedCards;
         showToastsCb.checked = newGen.showToasts;
+        checkUpdatesCb.checked = newGen.checkForUpdates;
 
         allItems.forEach(it => updateItemCardButtons(it));
         refreshFilterCountsAndViews();

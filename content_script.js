@@ -137,8 +137,8 @@ function sanitizePath(pathStr) {
 function cleanTitle(rawTitle) {
   if (!rawTitle) return "Content";
 
-  // 1. Remove leading numbering (e.g., "1 - ", "02. ", "3: ")
-  let title = rawTitle.replace(/^\d+\s*[-.:)]\s*/, '').trim();
+  // 1. Remove leading numbering (e.g., "1 - ", "02. ", "3: ") but keep decimals like "2.5"
+  let title = rawTitle.replace(/^\d+\s*(?:[-:)]|\.(?!\d))\s*/, '').trim();
 
   // 2. Replace unicode replacement char or funky dashes/colons/pipes
   title = title
@@ -149,18 +149,23 @@ function cleanTitle(rawTitle) {
     .replace(/\s*_\s*/g, ' - ');
 
   // 3. Separate words glued to digits (e.g., "Lecture5" -> "Lecture 5", "Sheet1" -> "Sheet 1")
-  title = title.replace(/\b(Lecture|Lectures|Tutorial|Tutorials|Sheet|Sheets|Lab|Labs|Quiz|Quizzes|Assignment|Assignments|Example|Project|Exam)(\d+)\b/gi, '$1 $2');
+  title = title.replace(/\b(Lecture|Lectures|Tutorial|Tutorials|Sheet|Sheets|Lab|Labs|Quiz|Quizzes|Assignment|Assignments|Example|Project|Exam)(\d+)/gi, '$1 $2');
+
+  // Treat a hyphen right after an item number as a separator ("Lecture 5-Example" -> "Lecture 5 - Example")
+  title = title.replace(/\b((?:Lecture|Tutorial|Sheet|Lab|Quiz|Assignment|Example|Project|Exam)s?\s+\d+)-(?=[A-Za-z])/gi, '$1 - ');
 
   // 4. Fix numbers glued together with ampersand like "9&10" -> "9 & 10"
   title = title.replace(/(\d+)&(\d+)/g, '$1 & $2');
 
-  // 5. Expand PascalCase like "Example1DetailedSolution"
-  title = title.replace(/([a-z])([A-Z])/g, '$1 $2');
-  title = title.replace(/(\d+)([A-Za-z])/g, '$1 $2');
+  // 5. Expand PascalCase like "Example1DetailedSolution", leaving "2nd", "3D", "MySQL" and "WiFi" alone
+  title = title.replace(/\S+/g, word => /JavaScript|TypeScript|PowerPoint|PowerShell/.test(word)
+    ? word
+    : word.replace(/([a-z]{3})(?=[A-Z][a-z]{2})/g, '$1 '));
+  title = title.replace(/(\d)(?=[A-Z][a-z]{2})/g, '$1 ');
 
-  // 6. Normalize spaced hyphens (leave intra-word hyphens like In-lab untouched)
-  title = title.replace(/\s+-\s*|\s*-\s+/g, ' - ');
-  title = title.replace(/(\s*-\s*)+/g, ' - ');
+  // 6. Normalize spaced hyphens (leave intra-word hyphens like In-lab and "LLR- and SNR-Based" untouched)
+  title = title.replace(/\s*-{2,}\s*|\s+-\s*|\s*-\s+(?!(?:and|or)\b)/g, ' - ');
+  title = title.replace(/(?:\s+-)+\s+/g, ' - ');
 
   // 7. Clean up multiple spaces
   title = title.replace(/\s+/g, ' ').trim();
@@ -180,7 +185,8 @@ function generateCleanFilename(rawTitle, itemType, downloadUrl) {
   let extension = lastDot !== -1 ? serverFilename.substring(lastDot).toLowerCase() : "";
 
   // Fallbacks if no valid extension
-  if (!extension || extension === ".file" || extension.length > 5) {
+  const isRealExtension = /^\.(?=.*[a-z])[a-z0-9]{1,10}$/.test(extension) && extension !== ".file";
+  if (!isRealExtension) {
     const it = (itemType || "").toLowerCase();
     const bt = baseTitle.toLowerCase();
     if (it.includes('project') || it.includes('assignment') || it.includes('sheet') || it.includes('exercise')) {

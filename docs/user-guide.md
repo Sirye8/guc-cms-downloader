@@ -39,7 +39,7 @@ The link and **Start in the last folder I used** can't be on together. Turning o
 
 ### Use the course folders you already have
 
-With a folder link or a picked folder, **My course folders** appears in **Settings → Folders**. Click **Find them** and pick your folder. The browser may call this an upload, but nothing leaves your computer.
+With a folder link or a picked folder, **My course folders** appears in **Settings → Folders**. Click **Find them** and pick your whole folder. This is the same as **Set up from my whole folder** in [Files you already have](#files-you-already-have).
 
 Each course is matched to a folder by the first of these that works:
 
@@ -51,9 +51,12 @@ You can change any match in the list, or type a folder yourself, such as `Semest
 
 ## Files you already have
 
-Click **Find them** in **Settings → Downloads** and pick the folder with your course files. The extension compares their names and sizes with the files on the CMS and marks the matches. The browser may call this an upload, but nothing leaves your computer.
+There are two buttons for this in **Settings → Downloads**. The browser may call it an upload when you pick a folder, but nothing leaves your computer.
 
-A match needs the same size and name, or a size that no other file has. Only courses the extension has already read are compared, so open the home page first.
+- **Set up from my whole folder:** pick the folder that holds all your courses. The extension recognises your semester and course folders, shows you what it found, and asks whether you use semester folders and whether to include past semesters. Then it marks the files you already have. With a [folder link or a picked folder](#save-outside-downloads), new files go into the same folders.
+- **Files you already have:** only marks files, from any folder you pick. It compares the courses the extension has already read, so open the home page first.
+
+A file matches when it has the same size and name, or a size that no other file has.
 
 The label on each file says where its mark came from:
 

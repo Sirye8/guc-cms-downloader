@@ -56,8 +56,13 @@ function folderControls(course) {
     filename: 'Lecture 5 - Routing.pdf', category: 'Lectures', weekNumber: 5, weekDate: '2026-11-07',
     course: course || { code: 'ASTR101', name: 'Introduction to Astronomy', season: 'Winter 2026' }
   };
+  const usesMenu = () => getFolderSettings().saveMenu && !saveFolder;
   const updatePreview = () => {
     const path = buildDownloadPath(sample, Boolean(saveFolder)).split('/');
+    if (usesMenu()) {
+      preview.textContent = `The last folder you used › ${path.pop()}`;
+      return;
+    }
     preview.textContent = [saveFolder ? saveFolder.name : 'Downloads', ...path].join(' › ');
   };
   const set = (name, after) => folder(name, value => { after?.(value); updatePreview(); });
@@ -135,18 +140,23 @@ function folderControls(course) {
       el('a', { href: `${REPO_URL}/blob/main/docs/user-guide.md#save-outside-downloads`, target: '_blank', rel: 'noopener' }, 'How this works')));
 
   const body = el('div');
+  const menuRow = toggleRow('Start in the last folder I used', 'The browser\'s save menu opens there with the file name filled in. Turn on "Ask where to save each file" in your browser first.', settings.saveMenu, folder('saveMenu', redraw));
+  const sortRow = toggleRow('Sort files into folders', '', settings.enabled, folder('enabled', redraw));
   function redraw() {
     drawPlace();
     drawLayers();
     drawLink();
     updatePreview();
-    body.hidden = !getFolderSettings().enabled;
+    menuRow.hidden = Boolean(saveFolder);
+    sortRow.hidden = usesMenu();
+    body.hidden = usesMenu() || !getFolderSettings().enabled;
   }
   body.append(place, layers);
   redraw();
   return [
     el('div', { class: 'guc-preview-path' }, el('small', {}, 'A file will be saved as'), preview),
-    toggleRow('Sort files into folders', '', settings.enabled, folder('enabled', redraw)),
+    menuRow,
+    sortRow,
     body
   ];
 }

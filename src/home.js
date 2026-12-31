@@ -73,7 +73,7 @@ function announce(found) {
   const history = getHistory();
   const items = withNew.filter(({ course }) => !settings.autoDownloadSkip[course.id])
     .flatMap(({ fresh }) => fresh).filter(item => !item.isVideo && !history[item.url]);
-  if (items.length) startDownloads(items);
+  if (items.length) startDownloads(items, { unattended: true });
 }
 
 // --- Overview ---

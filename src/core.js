@@ -51,7 +51,8 @@ const FOLDER_DEFAULTS = {
   includeWeekFolders: false,
   weekFormat: 'week_and_date', // 'week_and_date' | 'week_only' | 'date_only'
   filenamePattern: '{title}',
-  linkTarget: ''
+  linkTarget: '',
+  saveMenu: false // let the browser's save menu open on the last folder used
 };
 
 function getFolderSettings() {

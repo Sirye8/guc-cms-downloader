@@ -147,7 +147,7 @@ function findReplaced(item, history) {
   return Object.entries(history).some(([url, entry]) => entry.cid && entry.cid === item.cid && url !== item.url);
 }
 
-async function startDownloads(items) {
+async function startDownloads(items, { unattended = false } = {}) {
   const fresh = items.filter(item => !jobs.has(item.url) || !isBusy(jobs.get(item.url)));
   if (!fresh.length) {
     notify({ title: 'Nothing to download', message: items.length ? 'These files are already downloading.' : 'There are no files here.' });
@@ -172,6 +172,10 @@ async function startDownloads(items) {
 
   if (saveFolder) {
     folderQueue = folderQueue.then(() => saveToFolder(waiting, abortController.signal));
+    return;
+  }
+  if (getFolderSettings().saveMenu && !unattended) {
+    folderQueue = folderQueue.then(() => saveWithMenu(waiting, abortController.signal));
     return;
   }
 
@@ -205,6 +209,45 @@ async function saveCorrected(items, signal) {
     } catch (err) {
       setJob(item.url, 'failed', err.message);
     }
+  }
+}
+
+// When an extension suggests a path, the browser opens its save menu inside Downloads. A download
+// started by the page only suggests a name, so the menu opens on the last folder used.
+const pageSaves = new Map(); // blob url -> { resolve, reject }
+const canceledError = () => new DOMException('Canceled', 'AbortError');
+
+function saveFromPage(blob, name, signal) {
+  const url = URL.createObjectURL(blob);
+  return new Promise((resolve, reject) => {
+    pageSaves.set(url, { resolve, reject });
+    signal?.addEventListener('abort', () => reject(canceledError()), { once: true });
+    el('a', { href: url, download: name }).click();
+    if (busyJobs().length) showProgress();
+  }).finally(() => {
+    pageSaves.delete(url);
+    URL.revokeObjectURL(url);
+  });
+}
+
+async function saveWithMenu(items, signal) {
+  pageWork++;
+  try {
+    // One at a time, so each save menu is answered before the next one opens
+    for (const item of items) {
+      if (signal.aborted) return;
+      setJob(item.url, 'active');
+      try {
+        const response = await fetchFile(item, signal);
+        const type = item.realExtension ? 'text/html' : response.headers.get('content-type') || '';
+        await saveFromPage(new Blob([await response.blob()], { type }), buildDownloadPath(item).split('/').pop(), signal);
+        setJob(item.url, 'done');
+      } catch (err) {
+        setJob(item.url, err.name === 'AbortError' ? 'canceled' : 'failed', err.message);
+      }
+    }
+  } finally {
+    pageWork--;
   }
 }
 
@@ -256,7 +299,7 @@ function showProgress() {
     notify({
       key: 'downloads',
       title: `Downloading ${settled + 1} of ${all.length}`,
-      message: current.item.title,
+      message: current.item.title + (pageSaves.size && all.length > 1 ? '. If the browser asks, allow this site to download several files.' : ''),
       progress: settled / all.length,
       sticky: true,
       actions: [{ label: 'Cancel', run: cancelDownloads }]
@@ -282,6 +325,12 @@ function showProgress() {
 }
 
 browserAPI.runtime.onMessage.addListener(message => {
+  const pageSave = pageSaves.get(message.url);
+  if (pageSave) {
+    if (message.type === 'finished') pageSave.resolve();
+    if (message.type === 'failed') pageSave.reject(/cancel/i.test(message.error) ? canceledError() : new Error(`The browser reported: ${message.error}.`));
+    return;
+  }
   if (message.type === 'started') setJob(message.url, 'active');
   if (message.type === 'finished') setJob(message.url, 'done');
   if (message.type === 'failed') {
@@ -319,6 +368,10 @@ async function saveBlob(blob, path) {
     });
     return;
   }
+  if (getFolderSettings().saveMenu) {
+    await saveFromPage(blob, path.split('/').pop());
+    return;
+  }
   // Firefox can't download a page's blob link, but it can send the blob itself. Chromium is the other way around.
   const url = isFirefox ? '' : URL.createObjectURL(blob);
   setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
@@ -339,7 +392,7 @@ async function runPageWork(title, task) {
     const summary = await task(report, controller.signal);
     notify({ key: 'work', tone: summary.problems ? 'error' : 'success', sticky: Boolean(summary.problems), title: summary.title, message: summary.message });
   } catch (err) {
-    if (controller.signal.aborted) notify({ key: 'work', title: 'Canceled', message: 'Nothing was saved.' });
+    if (controller.signal.aborted || err.name === 'AbortError') notify({ key: 'work', title: 'Canceled', message: 'Nothing was saved.' });
     else notify({ key: 'work', tone: 'error', sticky: true, title: `${title} failed`, message: err.message });
   } finally {
     pageWork--;

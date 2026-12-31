@@ -19,6 +19,9 @@ let cancelRequested = false;
 let queueRunning = false;
 let queue = Promise.resolve();
 
+// Downloads this extension started, or that its page scripts started from a blob
+const isOurs = download => download.byExtensionId === browserAPI.runtime.id || download.url.startsWith('blob:https://cms.guc.edu.eg/');
+
 async function startDownload(item) {
   const options = { url: item.url, filename: item.path, conflictAction: item.conflictAction };
   // Firefox rejects conflictAction "prompt", so open its Save As dialog instead
@@ -49,7 +52,7 @@ async function cancelDownloads() {
   cancelRequested = true;
   const running = await browserAPI.downloads.search({ state: 'in_progress' });
   await Promise.all(running
-    .filter(download => download.byExtensionId === browserAPI.runtime.id)
+    .filter(isOurs)
     .map(download => browserAPI.downloads.cancel(download.id).catch(() => {})));
 }
 
@@ -57,7 +60,7 @@ browserAPI.downloads.onChanged.addListener(async (delta) => {
   const state = delta.state && delta.state.current;
   if (state !== 'complete' && state !== 'interrupted') return;
   const [download] = await browserAPI.downloads.search({ id: delta.id });
-  if (!download || download.byExtensionId !== browserAPI.runtime.id) return;
+  if (!download || !isOurs(download)) return;
   await tellPages(state === 'complete'
     ? { type: 'finished', url: download.url }
     : { type: 'failed', url: download.url, error: download.error || 'Interrupted' });

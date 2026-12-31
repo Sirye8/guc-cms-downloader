@@ -366,11 +366,38 @@ function extractWeekFolder(weekBlock, weekNumber) {
   };
 }
 
+// --- Duplicate Names ---
+// Different files in a course can end up with the same clean name. In overwrite mode they would
+// replace each other, so give later ones a fixed "(2)" name. Oldest first keeps names stable.
+function assignOverwriteFilenames(items) {
+  const usedNames = new Set(items.map(it => it.filename.toLowerCase()));
+  const urlByName = new Map();
+  [...items].sort((a, b) => a.weekNumber - b.weekNumber).forEach(item => {
+    const key = item.filename.toLowerCase();
+    item.overwriteFilename = item.filename;
+    if (!urlByName.has(key)) {
+      urlByName.set(key, item.url);
+    } else if (urlByName.get(key) !== item.url) {
+      const dot = item.filename.lastIndexOf('.');
+      let n = 2;
+      let candidate;
+      do {
+        candidate = `${item.filename.slice(0, dot)} (${n++})${item.filename.slice(dot)}`;
+      } while (usedNames.has(candidate.toLowerCase()));
+      usedNames.add(candidate.toLowerCase());
+      item.overwriteFilename = candidate;
+    }
+  });
+}
+
 // --- Build Final Relative Download Path ---
 function buildDownloadPath(item) {
   const settings = getFolderSettings();
+  const filename = getGeneralSettings().conflictAction === 'overwrite'
+    ? (item.overwriteFilename || item.filename)
+    : item.filename;
   if (!settings.enabled) {
-    return item.filename;
+    return filename;
   }
 
   const parts = [];
@@ -413,7 +440,7 @@ function buildDownloadPath(item) {
     }
   }
 
-  parts.push(item.filename);
+  parts.push(filename);
   return parts.join('/');
 }
 
@@ -1007,6 +1034,7 @@ function processWeeks() {
     }
   });
 
+  assignOverwriteFilenames(allDiscoveredItems);
   addGlobalBulkPanel(allDiscoveredItems, courseMeta);
   updateSelectedCountUI();
   updateAllWeekSelectButtons();

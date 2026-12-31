@@ -453,6 +453,141 @@ function buildDownloadPath(item) {
   return parts.join('/');
 }
 
+// --- Custom Save Folder ---
+// The downloads API can only write inside the Downloads folder. Browsers with a folder picker
+// (Chrome and Edge, or Brave with its flag on) can save anywhere the user picks instead.
+const canPickFolder = typeof window.showDirectoryPicker === 'function';
+let saveFolder = null; // FileSystemDirectoryHandle, or null for Downloads
+
+// Folder handles can't be stored in localStorage, so this one setting uses IndexedDB
+function useFolderStore(mode, run) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('guc-cms-downloader', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('handles');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('handles', mode);
+      const request = run(tx.objectStore('handles'));
+      tx.oncomplete = () => { db.close(); resolve(request.result); };
+      tx.onabort = () => { db.close(); reject(tx.error); };
+    };
+  });
+}
+
+const saveFolderReady = !canPickFolder ? Promise.resolve() : useFolderStore('readonly', store => store.get('saveFolder'))
+  .then(handle => { saveFolder = handle || null; })
+  .catch(err => console.error("GUC CMS Downloader: Failed to load the save folder", err));
+
+async function setSaveFolder(handle) {
+  await useFolderStore('readwrite', store => handle ? store.put(handle, 'saveFolder') : store.delete('saveFolder'));
+  saveFolder = handle;
+}
+
+async function hasSaveFolderAccess(folder) {
+  const options = { mode: 'readwrite' };
+  return await folder.queryPermission(options) === 'granted' ||
+    await folder.requestPermission(options) === 'granted';
+}
+
+async function entryExists(dir, name) {
+  try {
+    await dir.getFileHandle(name);
+    return true;
+  } catch (err) {
+    if (err.name === 'NotFoundError') return false;
+    if (err.name === 'TypeMismatchError') return true; // a folder has this name
+    throw err;
+  }
+}
+
+async function saveItemToFolder(folder, item, conflictAction) {
+  const response = await fetch(item.url, { credentials: 'include' });
+  if (!response.ok) throw new Error(`The CMS answered with error ${response.status}.`);
+  const isPage = (response.headers.get('content-type') || '').includes('text/html');
+  if (isPage && !/\.html?$/i.test(item.filename)) {
+    throw new Error("The CMS sent a web page instead of the file. Check that you're still signed in.");
+  }
+
+  const parts = buildDownloadPath(item).split('/');
+  let name = parts.pop();
+  let dir = folder;
+  for (const part of parts) {
+    dir = await dir.getDirectoryHandle(part, { create: true });
+  }
+
+  let exists = await entryExists(dir, name);
+  if (exists && conflictAction !== 'overwrite') {
+    const dot = name.lastIndexOf('.');
+    const base = name.slice(0, dot);
+    const extension = name.slice(dot);
+    for (let n = 1; exists; n++) {
+      name = `${base} (${n})${extension}`;
+      exists = await entryExists(dir, name);
+    }
+  }
+
+  const file = await dir.getFileHandle(name, { create: true });
+  try {
+    // Written to a temporary file and only swapped in when complete
+    await response.body.pipeTo(await file.createWritable());
+  } catch (err) {
+    if (!exists) await dir.removeEntry(name).catch(() => {});
+    throw err;
+  }
+}
+
+// These downloads run in the page, so leaving it would stop them
+let folderQueue = Promise.resolve();
+let folderQueueLength = 0;
+function warnBeforeLeaving(e) {
+  e.preventDefault();
+}
+
+async function saveItemsToFolder(items) {
+  const folder = saveFolder;
+  let allowed = false;
+  try {
+    allowed = await hasSaveFolderAccess(folder);
+  } catch (err) {
+    console.error("GUC CMS Downloader: Folder permission failed", err);
+  }
+  if (!allowed) {
+    showToast("Folder Access Needed", `Allow access to "${folder.name}" to save there, or switch back to Downloads in Folders.`, null, false, true);
+    return;
+  }
+
+  if (folderQueueLength++ === 0) window.addEventListener('beforeunload', warnBeforeLeaving);
+  folderQueue = folderQueue.then(async () => {
+    const { conflictAction, downloadDelayMs } = getGeneralSettings();
+    let completedCount = 0;
+    let lastError = "";
+    for (let i = 0; i < items.length; i++) {
+      showDownloadProgress({ current: i + 1, total: items.length, filename: items[i].filename });
+      try {
+        await saveItemToFolder(folder, items[i], conflictAction);
+        completedCount++;
+        markDownloadedAfterStart(items[i].url);
+      } catch (err) {
+        console.error(`GUC CMS Downloader: Could not save ${items[i].filename}`, err);
+        lastError = err.name === 'NotFoundError' ? `The folder "${folder.name}" could not be found.` : err.message;
+      }
+      if (i < items.length - 1) await new Promise(resolve => setTimeout(resolve, downloadDelayMs));
+    }
+    showDownloadProgress({
+      total: items.length,
+      completedCount,
+      failedCount: items.length - completedCount,
+      done: true,
+      savedTo: folder.name,
+      error: lastError
+    });
+  }).finally(() => {
+    if (--folderQueueLength === 0) window.removeEventListener('beforeunload', warnBeforeLeaving);
+  });
+  await folderQueue;
+}
+
 // --- Item Details Extraction ---
 function extractItemDetails(itemElement, weekInfo, courseMeta) {
   const titleDiv = itemElement.querySelector('div[id^="content"]');
@@ -603,35 +738,37 @@ function showToast(title, message, progress = null, isSuccess = false, isError =
   }
 }
 
+// Shared by the browser's download queue and the custom folder queue
+function showDownloadProgress(progress) {
+  if (!progress.done) {
+    const pct = Math.round((progress.current / progress.total) * 100);
+    showToast(`Downloading (${progress.current}/${progress.total})`, progress.filename, pct);
+    return;
+  }
+
+  const files = progress.total === 1 ? "file" : "files";
+  const verb = progress.savedTo ? "Saved" : "Started";
+  if (progress.failedCount > 0) {
+    showToast(
+      progress.failedCount === progress.total ? "Download Failed" : "Some Downloads Failed",
+      `${verb} ${progress.completedCount} of ${progress.total} ${files}. The rest were not marked as downloaded. ${progress.error || ''}`,
+      null,
+      false,
+      true
+    );
+  } else {
+    const place = progress.savedTo ? ` to ${progress.savedTo}` : "";
+    showToast(progress.savedTo ? "Download Complete" : "Downloads Started", `${verb} ${progress.total} ${files}${place}.`, 100, true);
+  }
+}
+
 // Listen to download progress from background script
 if (browserAPI && browserAPI.runtime && browserAPI.runtime.onMessage) {
   browserAPI.runtime.onMessage.addListener((message) => {
     if (message.action === "downloadResult") {
       if (message.success) markDownloadedAfterStart(message.url);
     } else if (message.action === "downloadProgress") {
-      const pct = Math.round((message.current / message.total) * 100);
-      if (message.done) {
-        const failed = message.failedCount || 0;
-        if (failed > 0) {
-          showToast(
-            failed === message.total ? "Downloads Failed" : "Some Downloads Failed",
-            `Started ${message.completedCount} of ${message.total} files. ${failed} could not be started and were not marked as downloaded.`,
-            100,
-            false,
-            true
-          );
-        } else {
-          showToast("Downloads Started", `Started all ${message.total} files.`, 100, true, false);
-        }
-      } else {
-        showToast(
-          `Downloading (${message.current}/${message.total})`,
-          `${message.filename}`,
-          pct,
-          false,
-          false
-        );
-      }
+      showDownloadProgress(message);
     }
   });
 }
@@ -647,6 +784,9 @@ function markDownloadedAfterStart(url) {
 }
 
 async function requestSingleDownload(item) {
+  await saveFolderReady;
+  if (saveFolder) return saveItemsToFolder([item]);
+
   const genSettings = getGeneralSettings();
   const finalPath = buildDownloadPath(item);
   showToast("Starting Download", item.filename, null, false, false);
@@ -676,6 +816,9 @@ async function requestBulkDownload(items, description) {
     showToast("No Files", `No files to download for: ${description}`, null, false, true);
     return;
   }
+
+  await saveFolderReady;
+  if (saveFolder) return saveItemsToFolder(items);
 
   const genSettings = getGeneralSettings();
 
@@ -1117,7 +1260,19 @@ function addGlobalBulkPanel(allItems, courseMeta) {
     <div id="guc-drawer-folders" class="guc-drawer" style="display: none;">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <strong class="text-dark"><i class="fa fa-folder-open mr-1"></i> Download Folder Organization</strong>
-        <span class="small text-muted">All paths are relative to your browser Downloads folder</span>
+        <span class="small text-muted">Folders are created inside the save location</span>
+      </div>
+
+      <div class="mb-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center flex-wrap" style="gap: 8px;">
+          <span class="small font-weight-bold">Save location:</span>
+          <span class="small" id="guc-save-folder-name">Downloads</span>
+          <button type="button" class="btn btn-outline-primary btn-sm" id="guc-choose-folder-btn" ${canPickFolder ? '' : 'hidden'}>Choose folder</button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" id="guc-use-downloads-btn" hidden>Use Downloads</button>
+        </div>
+        <small class="text-muted d-block mt-1">${canPickFolder
+          ? 'Pick any folder on your PC. Keep the page open until those downloads finish. "Prompt" in Settings only works with Downloads.'
+          : 'This browser only lets extensions save inside Downloads. <a href="https://github.com/Sirye8/guc-cms-downloader/blob/main/docs/user-guide.md#save-outside-downloads" target="_blank" rel="noopener noreferrer">How to save somewhere else</a>'}</small>
       </div>
 
       <div class="row">
@@ -1129,7 +1284,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
               Organize into Folders
             </label>
           </div>
-          <small class="text-muted d-block mb-2">When disabled (default), all files save directly to Downloads.</small>
+          <small class="text-muted d-block mb-2">When off (default), all files go straight into the save location.</small>
 
           <label class="small font-weight-bold mb-1">Layer 1: Main Root Folder</label>
           <div class="input-group input-group-sm mb-1">
@@ -1476,13 +1631,51 @@ function addGlobalBulkPanel(allItems, courseMeta) {
       weekDate: "2026-09-07",
       weekTitle: "Week 1 (2026-09-07)"
     };
+    const root = saveFolder ? saveFolder.name : 'Downloads';
     if (!curSettings.enabled) {
-      previewBox.textContent = `Downloads / ${mockItem.filename} (Flat - folder organization disabled)`;
+      previewBox.textContent = `${root} / ${mockItem.filename} (Flat - folder organization disabled)`;
     } else {
       const path = buildDownloadPath(mockItem);
-      previewBox.textContent = `Downloads / ${path}`;
+      previewBox.textContent = `${root} / ${path}`;
     }
   }
+
+  const chooseFolderBtn = panel.querySelector('#guc-choose-folder-btn');
+  const useDownloadsBtn = panel.querySelector('#guc-use-downloads-btn');
+
+  function updateSaveFolderUI() {
+    panel.querySelector('#guc-save-folder-name').textContent = saveFolder ? saveFolder.name : 'Downloads';
+    useDownloadsBtn.hidden = !saveFolder;
+    updatePreview();
+  }
+
+  async function changeSaveFolder(handle) {
+    try {
+      await setSaveFolder(handle);
+      updateSaveFolderUI();
+    } catch (err) {
+      showToast("Save Location Not Changed", err.message, null, false, true);
+    }
+  }
+
+  chooseFolderBtn.addEventListener('click', async (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      const handle = await window.showDirectoryPicker({ id: 'guc-cms', mode: 'readwrite' });
+      await changeSaveFolder(handle);
+    } catch (err) {
+      if (err.name !== 'AbortError') showToast("Save Location Not Changed", err.message, null, false, true);
+    }
+  });
+
+  useDownloadsBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    changeSaveFolder(null);
+  });
+
+  saveFolderReady.then(updateSaveFolderUI);
 
   enableFoldersCb.addEventListener('change', () => {
     const cur = getFolderSettings();
@@ -1627,6 +1820,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
         weekFoldersCb.checked = newFold.includeWeekFolders;
         weekFormatSelect.value = newFold.weekFormat;
         weekFormatSelect.disabled = !newFold.includeWeekFolders;
+        if (saveFolder) changeSaveFolder(null);
         updatePreview();
 
         // Update Settings UI

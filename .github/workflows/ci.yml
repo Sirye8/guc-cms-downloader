@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check syntax
+        run: |
+          for file in src/*.js; do node --check "$file"; done
+          sh -n updater/update.sh
+          python3 -m json.tool docs/updates.json > /dev/null
+      - name: Run tests
+        run: node --test tests/*.test.js
+      - name: Build packages
+        run: python3 build.py

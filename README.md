@@ -1,128 +1,103 @@
-# GUC CMS Downloader
+<h1 align="center">GUC CMS Downloader</h1>
 
-[![Version](https://img.shields.io/badge/version-3.3.1-blue.svg)](https://github.com/Sirye8/guc-cms-downloader/releases)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-success.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![Browser Support](https://img.shields.io/badge/browsers-Firefox%20%7C%20Brave%20%7C%20Chrome-orange.svg)](https://github.com/Sirye8/guc-cms-downloader)
-[![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-yellow.svg)](LICENSE)
+<p align="center">
+  <b>A browser extension for the GUC CMS</b> that names and sorts your course files,<br>
+  shows what's new in every course, and gives the site a proper dark mode.
+</p>
 
-A browser extension to improve downloading course materials from the German University in Cairo (GUC) Content Management System (CMS).
+<p align="center">
+  <a href="https://github.com/Sirye8/guc-cms-downloader/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Sirye8/guc-cms-downloader?label=release"></a>
+  <a href="LICENSE"><img alt="License: MPL-2.0" src="https://img.shields.io/badge/license-MPL--2.0-blue"></a>
+  <img alt="Brave, Chrome, Edge and Firefox" src="https://img.shields.io/badge/browser-Brave%20%7C%20Chrome%20%7C%20Edge%20%7C%20Firefox-lightgrey">
+</p>
 
-On the GUC CMS, downloaded files normally have raw server timestamps and hashes (for example `GUC_576_70_73059_2026-10-12T13_26_21.pdf`), requiring students to manually rename every single file across weekly cards. This extension automates renaming, organizes files into customizable course and week folders, and adds bulk download tools.
+<p align="center">
+  <a href="#why">Why</a> ·
+  <a href="#highlights">Highlights</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#usage">Usage</a> ·
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="#documentation">Documentation</a>
+</p>
 
----
+<p align="center">
+  <img src="screenshots/overview.webp" alt="A course page split between the light and dark theme, with the course files panel, category filters and a button to download the missing files" width="860">
+</p>
 
-## Features (v3.3.1)
+## Why
 
-### Expanding Accordion Drawers
-The top bar features three collapsible drawers that open smoothly without cluttering the page:
-- **Folders Drawer**: Configure multi-layer folder organization, set a root folder (e.g. `GUC CMS`), map each subject to a custom folder name, enable week subfolders, and check the live path preview.
-- **Settings Drawer**: Complete control over extension behavior:
-  - Download queue throttle delay (customizable ms between downloads).
-  - File conflict handling (uniquify, overwrite, prompt).
-  - Default view on page load (All Files vs Undownloaded).
-  - Toggle auto-mark as downloaded on download.
-  - Toggle visual card selection highlight.
-  - Toggle floating toast notifications.
-  - Clear download history or reset settings to default.
-- **Info Drawer**: Displays the version number, overview of what the extension does, how it works, quick tips, and credits.
+The CMS saves files under names like `GUC_576_70_73059_2026-10-12T13_26_21.pdf`, one click at a time. This extension saves the same file as `Lecture 5 - Exoplanets.pdf` in the right course folder, a whole course at once if you want.
 
-### Flat Downloads by Default
-- "Organize into subfolders" and "Create week folders" are **off by default**, saving files straight into your default Downloads folder with clean, topic-preserving titles.
-- When enabled, files can be organized into your choice of root folders, course folders, and week subfolders.
+It also remembers what you already have, so anything a lecturer adds or replaces stands out.
 
-### Unified Selection & Batch Toolbar
-- **Relocated Select All & Deselect All**: Moved directly into the selection actions toolbar right next to the view tabs.
-- **Select All Visible**: Selects all currently visible files according to active category and status filters.
-- **Deselect All**: Clears all current selections in one click.
-- **Batch Mark Actions**: Mark or unmark all selected files as downloaded.
+## Highlights
 
-### Clean Action Row Selection
-- **Select Button on Action Row**: Sits right next to the Mark Downloaded button on each card, removing awkward checkboxes above file titles.
-- **Visual Card Highlighting**: Selected items receive an active border and soft blue card highlight (can be toggled in Settings).
-- **Week Selector**: Injected into each week header opposite the title to select or download entire weeks.
+- **Clean names and folders.** Files go into main folder, semester and course folders, such as `Semester 3/(ASTR101) Introduction to Astronomy`. You can rename or turn off each level, and add category or week folders.
+- **Every course on the home page.** New files, replaced files and announcement changes are listed for all your courses, with one button to download what's new.
+- **Search everything.** Find a file in any course from the home page. Past semesters can be added to the search or downloaded whole.
+- **Know what you have.** Each file is marked as downloaded by the extension, found in your own folder, or marked by you.
+- **A course in one zip.** It holds the files sorted by week and a page with the announcement, descriptions and links. You see the size first and choose whether to include videos.
+- **Preview, merge, pin and note.** Open a PDF beside the page, join several into one for printing, pin files and write short notes.
+- **Themes for the whole CMS.** Light, dark, midnight and pure black, with six accent colours and an optional modern look. **Original** gives you the normal CMS colours back.
+- **Private.** Everything is stored in your browser. The only outside request asks GitHub for the latest version, and you can turn it off.
 
-### Category Visibility Filters (On/Off Toggles)
-- Toggle any category on or off to dynamically show or hide materials as needed:
-  - **Lectures**
-  - **Tutorials**
-  - **Labs & Quizzes**
-  - **Sheets & Exercises**
-  - **Solutions** (Solution sheets, detailed solutions, model answers)
-  - **Assignments** (Course assignments and in-lab submissions)
-  - **Projects** (Course projects and project specifications, cleanly separated from assignments)
-  - **Other** (Supplementary notes and research articles)
-- **Quick Controls**: Includes "Show All" and "Hide All" category toggles.
-- **Download Visible**: Dedicated button to download only the currently visible files matching your active filters.
+## Install
 
-### Downloaded vs Undownloaded Filtering
-- **Segmented Filter Tabs**: Filter course view between **All Files**, **Undownloaded**, and **Downloaded** with real-time counts.
-- **Download Undownloaded**: One-click bulk download for only the files you have not downloaded yet.
-- **Interactive Status Toggle**: Click the status button on any card to mark or unmark it as downloaded.
-- **Persistent Memory**: Download state persists across browser sessions using local storage.
+### Brave, Chrome and Edge
 
-### Smart File Renaming
-- **Clean Titles**: Strips leading index numbers (`1 - `) and keeps the proper extension (`.pdf`, `.pptx`, `.docx`, `.xlsx`, `.zip`, `.rar`, etc.).
-- **Preserves Full Topics**: Keeps descriptive subtitles instead of cutting everything to `Lecture 1.pdf` (for example, `Lecture 1 - Fundamentals of Layering & Node Connections.pdf`).
-- **Distinguishes Materials**: Keeps distinct names for slides, notes, quizzes, and solutions in the same week (for example, `Lecture 5 Slides.pptx` vs `Lecture 5 - Example 1 Detailed Solution.pdf`).
-- **Fixes Bad Characters**: Cleans illegal filesystem characters (`< > : " / \ | ? *`) and broken encoding symbols.
+1. Download `guc-cms-downloader.zip` from the [latest release](https://github.com/Sirye8/guc-cms-downloader/releases/latest) and extract it to a folder you'll keep.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the folder.
 
-### Non-Blocking Progress UI
-- Bottom-right floating progress toast card with live completion percentages and auto-fade.
-- Displays live download progress and current file name without freezing the page.
-- Downloads sequentially with a customizable throttle delay to prevent browser download warnings or network rate limits.
+From version 4.0 on, you update by running `update.cmd` (Windows) or `update.sh` (macOS and Linux) in that folder. On Windows it can also check every day for you. See [updating](docs/user-guide.md#updating).
 
----
+### Firefox
 
-## Browser Support & Installation
+Open `guc-cms-downloader.xpi` from the [latest release](https://github.com/Sirye8/guc-cms-downloader/releases/latest) in Firefox. This works from version 4.0 on, because Firefox refuses unsigned files and the 3.x ones weren't signed. Later versions install themselves.
 
-GUC CMS Downloader v3.3 runs on Manifest V3 and supports Firefox, Brave, and Google Chrome (as well as Edge and other Chromium-based browsers).
+## Usage
 
-### Mozilla Firefox
+Open the [CMS](https://cms.guc.edu.eg/apps/student/HomePageStn.aspx). Your courses are listed at the top of the home page, and get checked once an hour at most while you have it open.
 
-#### Option 1: File Installation
-1. Download `guc-cms-downloader.xpi` from the [Releases](https://github.com/Sirye8/guc-cms-downloader/releases/latest) page.
-2. In Firefox, open `about:addons` (or press `Ctrl+Shift+A`).
-3. Click the gear icon in the top right.
-4. Click **Install Add-on From File...**.
-5. Select `guc-cms-downloader.xpi` and confirm.
+<p align="center">
+  <img src="screenshots/home.webp" alt="The home page overview in dark mode, listing new files and an updated announcement for two courses" width="860">
+</p>
 
-#### Option 2: Temporary Load (for Development)
-1. Clone or download this repo.
-2. Open Firefox and go to `about:debugging#/runtime/this-firefox`.
-3. Click **Load Temporary Add-on...**.
-4. Select `manifest.json` inside the repository.
+On a course page, filter by category or search, then press **Download**. Videos are left out of bulk downloads until you pick the **Videos** category.
 
----
+| Files, notes and selection | Preview beside the page |
+| :---: | :---: |
+| <img src="screenshots/files.webp" alt="Two selected files, one pinned with a note, and a bar with Download, Mark and Merge PDFs" width="420"> | <img src="screenshots/preview.webp" alt="A PDF open in a panel beside the course page" width="420"> |
 
-### Chromium Browsers (Brave, Google Chrome, Edge, Opera, etc.)
+The palette button in the header changes the theme, and the one beside it opens the settings. Press **?** on a course page to see the keyboard shortcuts.
 
-1. Download `guc-cms-downloader.zip` from [Releases](https://github.com/Sirye8/guc-cms-downloader/releases/latest) and unzip it.
-2. Open your browser extensions page (`brave://extensions` in Brave, `chrome://extensions` in Chrome, `edge://extensions` in Edge).
-3. Turn on **Developer mode** (top-right toggle).
-4. Click **Load unpacked** (top-left button).
-5. Select the unzipped folder containing `manifest.json`.
+| Themes | Folder settings |
+| :---: | :---: |
+| <img src="screenshots/themes.webp" alt="The same course page in the light, dark, midnight and black themes" width="420"> | <img src="screenshots/settings.webp" alt="The Folders tab in Settings, with a preview of where a file will be saved" width="420"> |
 
----
+The courses in these screenshots are made up.
 
-## How to Use
+### Good to know
 
-1. Log into the GUC CMS: `https://cms.guc.edu.eg`
-2. Open any course page (`CourseViewStn`).
-3. The control panel will appear above the weeks:
-   - Use the **All / Undownloaded / Downloaded** tabs to view only the files you need.
-   - Use the **Category Visibility Filters** to show or hide lectures, tutorials, assignments, projects, sheets, or solutions.
-   - Use the **Select All / Deselect All** and **Mark Selected / Unmark Selected** tools in the selection toolbar.
-   - Click **Download Undownloaded** or **Download Visible** to grab your filtered files in one click.
-   - Click **Folders** to configure course and week folder organization with live preview.
-   - Click **Settings** to adjust queue delays, default views, and notification preferences.
-   - Click **Info** to view version information, instructions, and tips.
-4. Single downloads: clicking the regular "Download Content" button on any item will automatically use the clean name and update download status.
+- Browsers only let extensions save inside Downloads. Chrome and Edge can use any folder you pick, and every browser can use [a folder link](docs/user-guide.md#save-outside-downloads).
+- Some CMS videos can only be streamed, so they can't be downloaded.
+- New files are found while a CMS page is open, not in the background.
 
----
+## Documentation
 
-## Privacy & Permissions
+| Page | What's in it |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Folders, new files, zips, themes, shortcuts, backup and updating |
+| [Build](docs/build.md) | Building, testing and releasing |
+| [Changelog](docs/changelog.md) | What changed in each version |
 
-- Permission used: `downloads` (to save files with custom names and folders). Your settings and download history are kept in the CMS site's local storage in your browser.
-- Host permission: limited to `https://cms.guc.edu.eg/*`.
-- All parsing and downloads run locally inside your browser. No external tracking or telemetry.
-- Open source under GPL-3.0.
+## License
+
+[Mozilla Public License 2.0](LICENSE). This is a student project and isn't affiliated with the German University in Cairo.
+
+<details>
+<summary>Third-party notices</summary>
+
+[pdf-lib](https://github.com/Hopding/pdf-lib) 1.17.1 by Andrew Dillon merges PDFs. It's under the MIT License, in [licenses/LICENSE-pdf-lib](licenses/LICENSE-pdf-lib). See also [NOTICE](NOTICE).
+
+</details>

@@ -6,6 +6,9 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 
 console.log("GUC CMS Downloader background script initialized");
 
+// runtime.getBrowserInfo only exists in Firefox
+const isFirefox = typeof browserAPI.runtime.getBrowserInfo === 'function';
+
 // The tab may be closed or reloaded while a queue is running, so ignore delivery errors
 function notifyTab(tabId, message) {
   if (!tabId) return;
@@ -25,6 +28,12 @@ function downloadSingleFile(itemInfo) {
         filename: itemInfo.filename,
         conflictAction: itemInfo.conflictAction || 'uniquify'
       };
+
+      // Firefox rejects conflictAction "prompt", so open its Save As dialog instead
+      if (isFirefox && downloadOptions.conflictAction === 'prompt') {
+        downloadOptions.conflictAction = 'uniquify';
+        downloadOptions.saveAs = true;
+      }
 
       const result = browserAPI.downloads.download(downloadOptions, (downloadId) => {
         if (browserAPI.runtime.lastError) {

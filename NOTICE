@@ -1,0 +1,14 @@
+GUC CMS Downloader
+Copyright (c) Youssef M.
+
+This project is licensed under the Mozilla Public License 2.0. See LICENSE.
+
+It includes this third-party library:
+
+pdf-lib 1.17.1 (lib/pdf-lib.esm.min.js)
+https://github.com/Hopding/pdf-lib
+Copyright (c) 2019 Andrew Dillon
+MIT License. See licenses/LICENSE-pdf-lib.
+The only change is that the source map reference was removed.
+The file bundles pako (MIT and Zlib licenses), tslib (Apache License 2.0) and
+the pdf-lib font and image helpers (MIT License).

@@ -8,7 +8,6 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 const STORAGE_KEY_DOWNLOADED = 'guc_cms_downloaded_items_v2';
 const STORAGE_KEY_FOLDER_SETTINGS = 'guc_cms_folder_settings_v3';
 const STORAGE_KEY_GENERAL_SETTINGS = 'guc_cms_general_settings_v1';
-const STORAGE_KEY_CATEGORY_FILTERS = 'guc_cms_category_filters_v2';
 
 // --- Folder Organization Settings ---
 function getDefaultFolderSettings() {
@@ -532,11 +531,15 @@ function extractItemDetails(itemElement, weekInfo, courseMeta) {
 }
 
 // --- Modern Non-blocking Toast Notification UI ---
+let toastHideTimer = null;
 function showToast(title, message, progress = null, isSuccess = false, isError = false) {
   const genSettings = getGeneralSettings();
   if (!genSettings.showToasts && !isError) {
     return;
   }
+
+  // An earlier toast must not fade out the one shown after it
+  clearTimeout(toastHideTimer);
 
   let toastContainer = document.getElementById('guc-cms-toast-container');
   if (!toastContainer) {
@@ -553,6 +556,8 @@ function showToast(title, message, progress = null, isSuccess = false, isError =
     toast.style.cssText = 'background: #ffffff; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.18); border-left: 5px solid #2563eb; overflow: hidden; padding: 14px 16px; margin-top: 10px; transition: all 0.25s ease; pointer-events: auto;';
     toastContainer.appendChild(toast);
   }
+  toast.style.opacity = '';
+  toast.style.transform = '';
 
   if (isSuccess) {
     toast.style.borderLeftColor = '#16a34a';
@@ -589,13 +594,11 @@ function showToast(title, message, progress = null, isSuccess = false, isError =
   }
 
   if (isSuccess || isError) {
-    setTimeout(() => {
-      if (toast && toast.parentNode) {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(10px)';
-        setTimeout(() => toast.remove(), 300);
-      }
-    }, 4000);
+    toastHideTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+      toastHideTimer = setTimeout(() => toast.remove(), 300);
+    }, isError ? 8000 : 4000);
   }
 }
 
@@ -792,7 +795,7 @@ function updateItemCardButtons(item) {
 // --- State Management ---
 let allDiscoveredItems = [];
 const selectedItemUrls = new Set();
-let currentFilterView = 'all'; // 'all' | 'undownloaded' | 'downloaded'
+let currentFilterView = null; // set from the default view on the first run: 'all' | 'undownloaded' | 'downloaded'
 
 // Category Visibility Filter State (all ON by default)
 const activeCategoryFilters = {
@@ -872,11 +875,15 @@ function refreshFilterCountsAndViews() {
     if (visible) visibleCount++;
   });
 
+  const itemRows = new Set(allDiscoveredItems.map(it => it.domElements.itemRowElement));
+
   // Check week blocks: if all items inside are hidden, hide the week block
   document.querySelectorAll('div.card.mb-5.weeksdata').forEach(weekBlock => {
     const itemCards = weekBlock.querySelectorAll('div.p-3 > div:last-of-type > div.card.mb-4');
     let hasVisibleItem = false;
     itemCards.forEach(c => {
+      // Videos can't be downloaded, so keep them out of the Downloaded tab
+      if (!itemRows.has(c)) c.style.display = currentFilterView === 'downloaded' ? 'none' : '';
       if (c.style.display !== 'none') hasVisibleItem = true;
     });
     weekBlock.style.display = hasVisibleItem ? '' : 'none';
@@ -953,7 +960,7 @@ function processWeeks() {
   injectCustomCSS();
   const courseMeta = extractCourseMetadata();
   const genSettings = getGeneralSettings();
-  if (currentFilterView === 'all') {
+  if (currentFilterView === null) {
     currentFilterView = genSettings.defaultView || 'all';
   }
   allDiscoveredItems = [];
@@ -1837,15 +1844,6 @@ function injectCustomCSS() {
       display: flex;
       align-items: center;
       color: #ffffff !important;
-    }
-    .guc-badge-ver {
-      background: #2563eb;
-      color: #ffffff;
-      font-size: 11px;
-      padding: 2px 7px;
-      border-radius: 10px;
-      margin-left: 8px;
-      font-weight: 600;
     }
     /* Tab Buttons with distinct spacing and border */
     .guc-tab-btn {

@@ -14,7 +14,7 @@ node --test tests/*.test.js
 python build.py
 ```
 
-`dist/` then has `guc-cms-downloader.zip` for Chromium browsers, `guc-cms-downloader-unsigned.xpi` for Firefox, and a `.sha256` file for each.
+`dist/` then has `guc-cms-downloader.zip` for Chromium browsers, `guc-cms-downloader.xpi` for Firefox, and a `.sha256` file for each.
 
 ## Files
 
@@ -37,8 +37,6 @@ python build.py
 1. Set the version in `manifest.json`. It isn't written anywhere else.
 2. Update `docs/changelog.md` and add `docs/release-notes/vX.Y.md`.
 3. Run the tests and `python build.py`.
-4. Sign `guc-cms-downloader-unsigned.xpi` on [addons.mozilla.org](https://addons.mozilla.org/developers/) as a self-distributed ("On your own") add-on, and download the signed file.
-5. Run `python build.py --signed path/to/signed.xpi`. It checks the signature and version, writes the checksum and adds the version to `docs/updates.json`.
-6. Tag `vX.Y` and create the release with the zip, the xpi and both `.sha256` files. The updater needs the zip and its checksum.
-   If the signed xpi isn't ready, release the zip first and add the xpi and its checksum to the same release later.
-7. Push `docs/updates.json` only after the release exists, because Firefox reads it to find updates.
+4. Tag `vX.Y` and create the release with the zip, the xpi and both `.sha256` files. The updater needs the zip and its checksum.
+
+The xpi is released unsigned. To sign one, upload it to [addons.mozilla.org](https://addons.mozilla.org/developers/) as a self-distributed ("On your own") add-on, then run `python build.py --signed path/to/signed.xpi`. It checks the signature and version, writes the checksum and adds the version to `docs/updates.json`. Push that file only after the signed xpi is on the release, because Firefox reads it to find updates.

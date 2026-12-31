@@ -1,6 +1,6 @@
 """Builds the release files in dist/. The version comes from manifest.json.
 
-python build.py                  build the zip (Chromium) and the unsigned xpi (Firefox)
+python build.py                  build the zip (Chromium) and the xpi (Firefox)
 python build.py --signed X.xpi   take the xpi signed by Mozilla and add it to docs/updates.json
 """
 import argparse
@@ -54,7 +54,7 @@ def build():
 
     firefox = {**manifest, "background": {"scripts": background["scripts"]}}
     del firefox["minimum_chrome_version"]
-    write_package(DIST / f"{NAME}-unsigned.xpi", firefox)
+    write_package(DIST / f"{NAME}.xpi", firefox)
 
 
 def add_signed(signed):

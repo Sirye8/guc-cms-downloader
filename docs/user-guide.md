@@ -29,11 +29,25 @@ The menu opens once for each file, so this suits a few files better than a whole
 
 **Link a folder (every browser).** A link inside Downloads can point anywhere on your drive:
 
-1. In **Settings → Folders**, open **Save somewhere outside Downloads** and type the folder you want, such as `D:\University\GUC`. The folder has to exist.
+1. In **Settings → Folders**, open **Save to your own folder with a link** and type the folder you want, such as `D:\University`. The folder has to exist.
 2. Copy the command. On Windows, press **Win + R**, paste it and press Enter. On macOS and Linux, paste it in a terminal.
-3. Downloads now has a folder with your main folder's name that leads to your own folder.
+3. Turn on **Save through this link**.
 
-The main folder must not exist in Downloads yet, so move or rename an old one first. To undo it on Windows, delete the link in Downloads. The folder it points to stays.
+Downloads now has a link with the same name as your folder, and everything saved in it lands in your folder. If Downloads already has something with that name, move or rename it before you run the command. To undo it on Windows, delete the link in Downloads. The folder it points to stays.
+
+The link and **Start in the last folder I used** can't be on together. Turning one on turns the other off.
+
+### Use the course folders you already have
+
+With a folder link or a picked folder, **My course folders** appears in **Settings → Folders**. Click **Find them** and pick your folder. The browser may call this an upload, but nothing leaves your computer.
+
+Each course is matched to a folder by the first of these that works:
+
+1. The course code or the full name.
+2. The files inside, if at least two of them are on the CMS. This finds folders with a completely different name.
+3. A short name, part of the name or its initials. `Astro` works for Introduction to Astronomy. If the name could mean two courses, it is left out.
+
+You can change any match in the list, or type a folder yourself, such as `Semester 3/Astro`. Empty folders aren't found, because browsers only list files. A course without a folder gets a new one beside the others, named the same way.
 
 ## Files you already have
 

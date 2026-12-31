@@ -59,7 +59,7 @@ The `.xpi` isn't signed by Mozilla, so the normal version of Firefox can only lo
 1. Download `guc-cms-downloader.xpi` from the [latest release](https://github.com/Sirye8/guc-cms-downloader/releases/latest).
 2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the file.
 
-To keep it installed, use Firefox Developer Edition, Nightly or ESR. Set `xpinstall.signatures.required` to `false` in `about:config`, then open the file in the browser. Get later versions from the releases page the same way.
+To keep it installed, use Firefox Developer Edition, Nightly or ESR. Set `xpinstall.signatures.required` to `false` in `about:config`, then open the file in the browser. The extension tells you when a new version is out, and you load it the same way.
 
 ## Usage
 

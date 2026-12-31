@@ -129,7 +129,7 @@ The palette button in the header has **System**, **Light**, **Dark** and **Origi
 
 ## Updating
 
-**Firefox** needs the new `.xpi` from the [releases page](https://github.com/Sirye8/guc-cms-downloader/releases/latest), loaded the same way as the first time.
+**Firefox** needs the new `.xpi` from the [releases page](https://github.com/Sirye8/guc-cms-downloader/releases/latest), loaded the same way as the first time. The extension tells you when there is one.
 
 **Brave, Chrome and Edge** can't update an extension that isn't from their store. Instead:
 

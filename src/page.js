@@ -39,6 +39,7 @@ function isCurrent(entry) {
 function improveSidebar() {
   const on = getGeneralSettings().sidebarNames;
   const courses = readStore(KEYS.courses);
+  document.querySelectorAll('.app-sidebar a > .badge').forEach(badge => badge.classList.toggle('guc-zero', badge.textContent.trim() === '0'));
   document.querySelectorAll('.app-sidebar ul ul a[href*="id="]').forEach(link => {
     const course = courses[new URL(link.href, location.href).searchParams.get('id')];
     if (!link.dataset.gucText) link.dataset.gucText = link.textContent.trim();

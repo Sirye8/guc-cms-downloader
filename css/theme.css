@@ -50,7 +50,10 @@
 [data-guc-styled] .app-sidebar .vertical-nav-menu a { color: #c8d1e0; }
 [data-guc-styled] .app-sidebar .vertical-nav-menu a .metismenu-icon { opacity: .8; }
 [data-guc-styled] .app-sidebar .vertical-nav-menu :is(a:hover, a.mm-active, li.mm-active > a) { color: #fff; background: rgb(255 255 255 / .1); }
-[data-guc-scheme="dark"][data-guc-styled] .app-header__logo .logo-src { filter: brightness(0) invert(1); opacity: .9; }
+/* The logo is black text on solid white. Blending drops the white. In dark themes the filter swaps black and white and keeps the red and yellow. */
+[data-guc-styled] .app-header__logo .logo-src { mix-blend-mode: multiply; }
+[data-guc-scheme="dark"][data-guc-styled] .app-header__logo .logo-src { mix-blend-mode: screen;
+  filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='f' color-interpolation-filters='sRGB'%3E%3CfeColorMatrix values='0.08 -0.10 -0.98 0 1 -0.92 0.90 -0.98 0 1 -0.92 -0.10 0.02 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3C/svg%3E#f"); }
 [data-guc-scheme="dark"][data-guc-styled] .menu-header-image { opacity: .45; }
 
 /* --- Modern look --- */
@@ -80,10 +83,25 @@
 [data-guc-modern] .table tbody tr { transition: background-color .15s; }
 
 [data-guc-modern] .app-sidebar .vertical-nav-menu a { border-radius: 9px; margin: 2px 0; height: auto; min-height: 38px; line-height: 1.35; display: flex; align-items: center; padding-top: 7px; padding-bottom: 7px; white-space: normal; transition: background-color .15s, color .15s; }
-[data-guc-modern] .app-sidebar .vertical-nav-menu ul > li > a { padding-left: 14px; }
+[data-guc-modern] .app-sidebar .vertical-nav-menu ul > li > a { padding-left: 14px; padding-right: 10px; }
 [data-guc-modern] .app-sidebar .vertical-nav-menu ul > li > a .metismenu-icon:not([class*="pe-"]) { display: none; }
 [data-guc-modern] .app-sidebar .guc-side-count { margin-left: auto; }
 [data-guc-modern] .app-sidebar .vertical-nav-menu ul::before { background: rgb(255 255 255 / .16); width: 1px; }
+
+:root:not([data-guc-modern]) .app-sidebar .guc-side-name { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
+:root:not([data-guc-modern]) .app-sidebar .guc-side-name:has(+ .guc-side-count) { max-width: calc(100% - 26px); }
+:root:not([data-guc-modern]) .app-sidebar a:has(> .guc-side-name) { padding-right: 6px !important; }
+
+/* Minimized, the sidebar only shows icons until the mouse is over it */
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:not(:hover) .vertical-nav-menu ul { display: none; }
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar .app-sidebar__heading::before { display: none; }
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:hover .app-sidebar__inner { width: 280px; } /* names don't rewrap while it opens */
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:hover .app-sidebar__inner ul li a { height: auto; padding-top: 7px; padding-bottom: 7px; }
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:hover .app-sidebar__inner ul ul li a { padding-left: 14px; padding-right: 10px; }
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:not(:hover) .vertical-nav-menu a > .badge {
+  position: absolute; top: 3px; right: -5px; margin: 0 !important; padding: 2px 4px; min-width: 0; font-size: 9px; line-height: 1; text-indent: 0;
+}
+[data-guc-modern] .closed-sidebar:not(.sidebar-mobile-open) .app-sidebar:not(:hover) .vertical-nav-menu a > .badge.guc-zero { display: none; }
 
 /* The CMS throws its notifications in from the side. Here they are just there. */
 [data-guc-modern] .vertical-timeline .bounce-in { animation: none !important; }

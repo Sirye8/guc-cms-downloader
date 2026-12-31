@@ -167,11 +167,32 @@ function drawResults(query) {
       iconButton(`Download ${item.title}`, 'download', () => startDownloads([item])))))));
 }
 
+function readHomeCourses(doc) {
+  const table = doc.getElementById(`${PAGE_ID}GridViewcourses`);
+  const season = doc.getElementById(`${PAGE_ID}Labelseasonactive`)?.textContent.trim() || '';
+  return { table, season, courses: table ? readCourseTable(table, season) : [] };
+}
+
+// The sidebar cuts course names short. If one isn't known yet, the home page has them all.
+async function learnCourseNames() {
+  const known = readStore(KEYS.courses);
+  const missing = [...document.querySelectorAll('.app-sidebar ul ul a[href*="CourseViewStn"]')]
+    .some(link => !known[new URL(link.href, location.href).searchParams.get('id')]);
+  if (!missing || !getGeneralSettings().sidebarNames || sessionStorage.getItem('guc_names_asked')) return;
+  sessionStorage.setItem('guc_names_asked', '1');
+  try {
+    const response = await fetch('/apps/student/HomePageStn.aspx', { credentials: 'include' });
+    const { courses } = readHomeCourses(new DOMParser().parseFromString(await response.text(), 'text/html'));
+    if (!courses.length) return;
+    rememberCourses(courses);
+    coursesChanged();
+  } catch (err) {
+    console.warn('GUC CMS Downloader: could not read the course names', err);
+  }
+}
+
 function startHomePage() {
-  const table = document.getElementById(`${PAGE_ID}GridViewcourses`);
-  if (!table) return;
-  const season = document.getElementById(`${PAGE_ID}Labelseasonactive`)?.textContent.trim() || '';
-  const courses = readCourseTable(table, season);
+  const { table, season, courses } = readHomeCourses(document);
   if (!courses.length) return;
   rememberCourses(courses);
   overview = buildOverview(courses, season);
@@ -253,4 +274,5 @@ function startAllCoursesPage() {
 }
 
 if (/HomePageStn/i.test(location.pathname)) startHomePage();
+else learnCourseNames();
 if (/ViewAllCourseStn/i.test(location.pathname)) startAllCoursesPage();

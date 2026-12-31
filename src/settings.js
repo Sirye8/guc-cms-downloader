@@ -181,7 +181,7 @@ function folderControls(course) {
   ];
 }
 
-const saveFolderSettings = changes => Object.entries(changes).forEach(([name, value]) => saveSetting(KEYS.folders, name, value));
+const saveFolderSettings = changes => writeStore(KEYS.folders, { ...getFolderSettings(), ...changes });
 
 // --- Course folders the student already has ---
 let ownFolders = []; // folders seen in the last search, suggested while typing
@@ -199,8 +199,8 @@ function ownFolderControls(course, updatePreview, redraw) {
   };
   return [
     el('div', { class: 'guc-row' },
-      el('span', { class: 'guc-row-text' }, 'My course folders', el('small', {}, 'Pick your folder once, and each course is saved in the folder you already have for it')),
-      button('Find them', { icon: 'folder', onclick: () => pickFiles(files => findCourseFolders(files, redraw)) })),
+      el('span', { class: 'guc-row-text' }, 'My course folders', el('small', {}, 'Pick your whole folder once, and each course is saved in the folder you already have for it')),
+      button('Find them', { icon: 'folder', onclick: () => pickFiles(files => setUpFromFolder(files, redraw)) })),
     el('datalist', { id: 'guc-own-folders' }, ownFolders.map(path => el('option', { value: path }))),
     el('div', { class: 'guc-nested' }, shown.map(entry => textRow(entry.name, entry.code, settings.coursePaths[courseKey(entry)] || '', setPath(entry), {
       placeholder: coursePath(entry, settings, false), list: 'guc-own-folders', 'aria-label': `Folder for ${entry.name}`
@@ -208,53 +208,139 @@ function ownFolderControls(course, updatePreview, redraw) {
   ];
 }
 
-async function findCourseFolders(files, redraw) {
-  const settings = getFolderSettings();
-  const root = files[0]?.webkitRelativePath.split('/')[0] || '';
-  const expected = saveFolder ? saveFolder.name : linkFolderName(settings.linkTarget);
-  if (root.toLowerCase() !== expected.toLowerCase()) {
-    notify({ tone: 'error', title: 'That is a different folder', message: `Pick "${expected}" itself, the folder your files are saved in. You picked "${root}".` });
-    return;
+// Current courses, plus every past one on the All Courses page
+async function listAllCourses() {
+  const known = readStore(KEYS.courses);
+  let listed = [];
+  try {
+    const response = await fetch('/apps/student/ViewAllCourseStn.aspx', { credentials: 'include' });
+    listed = readAllCourses(new DOMParser().parseFromString(await response.text(), 'text/html')).flatMap(({ courses }) => courses);
+  } catch (err) {
+    console.warn('GUC CMS Downloader: could not read the past courses', err);
   }
-  const inside = file => file.webkitRelativePath.slice(root.length + 1);
-  const courses = Object.values(readStore(KEYS.courses));
-  await runPageWork('Looking for your course folders', async (report, signal) => {
-    ownFolders = foldersOf([...files].map(inside));
-    const { sure: paths, likely } = matchCourseFolders(courses, ownFolders);
+  // Oldest first, so a repeated course ends up in its latest semester
+  return [...listed.filter(course => !known[course.id]), ...Object.values(known)].sort((a, b) => a.sid - b.sid);
+}
+
+// Shows what was recognised and asks before anything is read or changed
+async function confirmSetup({ root, courses, found, likely, past, savesHere, foldersOn }) {
+  const answers = { semesters: false, past: past.length > 0 };
+  const placed = courses.filter(course => found[courseKey(course)]);
+  const parents = [...new Set(placed.map(course => parentFolder(found[courseKey(course)])).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  answers.semesters = parents.length > 0;
+  const guessed = course => likely[courseKey(course)] && found[courseKey(course)] === likely[courseKey(course)];
+  const confirmed = await openDialog({
+    title: `Set up from "${root}"`,
+    body: [
+      el('p', {}, placed.length ? `${plural(placed.length, 'course folder')} recognised.` : 'No course folder was recognised by its name. The files inside can still be compared.'),
+      placed.length ? el('details', { class: 'guc-details' }, el('summary', {}, 'Show them'),
+        el('ul', { class: 'guc-matches' }, placed.map(course => el('li', {}, found[courseKey(course)],
+          el('small', {}, `${course.name}${guessed(course) ? ', by a similar name' : ''}`))))) : '',
+      savesHere ? toggleRow('I use semester folders', parents.length ? `Found ${parents.join(', ')}. New courses go in the folder of their semester.` : 'None were found. Turn this on to have one made for each semester.',
+        answers.semesters, on => { answers.semesters = on; }) : '',
+      past.length ? toggleRow('Look for files of past semesters too', `Reads ${plural(past.length, 'more course')} from the CMS, a few seconds each`, true, on => { answers.past = on; }) : '',
+      el('p', { class: 'guc-muted' }, !savesHere ? 'Your downloads are saved in a different folder, so this only marks the files you already have.'
+        : foldersOn ? 'Files you already have are marked, and new ones go into these folders.'
+          : 'Files you already have are marked. To also save new files here, turn on the folder link in Settings, under Folders.')
+    ],
+    actions: [{ label: 'Cancel', value: false }, { label: 'Set up', primary: true }]
+  });
+  return confirmed ? answers : null;
+}
+
+// One pick of the whole folder: finds the semester and course folders, then marks the files that are there
+async function setUpFromFolder(files, redraw = () => {}) {
+  if (!files.length) return;
+  const settings = getFolderSettings();
+  const root = files[0].webkitRelativePath.split('/')[0];
+  const foldersOn = Boolean(saveFolder) || settings.folderLink;
+  const expected = saveFolder ? saveFolder.name : linkFolderName(settings.linkTarget);
+  const savesHere = !foldersOn || root.toLowerCase() === expected.toLowerCase();
+  const inside = path => path.slice(root.length + 1);
+  const local = [...files].map(file => ({ name: file.name, size: file.size, path: file.webkitRelativePath }));
+
+  notify({ key: 'work', title: 'Looking through your folder', message: 'Comparing it with your courses on the CMS.', sticky: true });
+  const courses = await listAllCourses();
+  const folders = foldersOf(local.map(file => inside(file.path)));
+  const { sure, likely } = matchCourseFolders(courses, folders);
+  const hasFiles = course => Object.keys(readStore(KEYS.courses)[course.id]?.files || {}).length > 0;
+  const found = { ...likely, ...sure };
+  const past = courses.filter(course => found[courseKey(course)] && !isCurrent(course) && !hasFiles(course));
+  notify({ key: 'work', title: 'Folder read' });
+  const answers = await confirmSetup({ root, courses, found, likely, past, savesHere, foldersOn });
+  if (!answers) return;
+
+  await runPageWork('Setting up from your folder', async (report, signal) => {
+    const unread = [...courses.filter(course => isCurrent(course) && !hasFiles(course)), ...(answers.past ? past : [])];
+    const failed = [];
+    let done = 0;
+    rememberCourses(unread);
+    await runPool(unread, 2, async course => {
+      if (signal.aborted) return;
+      report(`Reading ${course.name}`, done / unread.length / 2);
+      await checkCourses([course], (_, state) => { if (state === 'failed') failed.push(course.name); });
+      done++;
+    });
+    signal.throwIfAborted();
+
+    // Files already marked are only compared when they can tell which folder a course is in
+    const history = getHistory();
+    const items = Object.values(readStore(KEYS.courses)).filter(course => isCurrent(course) || answers.past || !past.some(({ id }) => id === course.id))
+      .flatMap(itemsFromStore).filter(item => !history[item.url] || !sure[courseKey(item.course)]);
+    const matches = await compareWithLocal(items, local, report, signal, unread.length ? 0.5 : 0);
+
+    const paths = { ...sure };
     // The files inside say more than a short name does, and also find folders named after something else
-    const missing = courses.filter(entry => isCurrent(entry) && !paths[courseKey(entry)]);
-    if (missing.length) {
-      report('Comparing file sizes for folders with other names.', 0.3);
-      const items = missing.flatMap(itemsFromStore);
-      await getSizes(items.map(item => item.url));
-      signal.throwIfAborted();
-      const local = [...files].map(file => ({ name: file.name, size: file.size, path: inside(file) }));
-      const matches = matchLocalFiles(items, local, readStore(KEYS.sizes));
-      missing.forEach(entry => {
-        const shared = sharedFolder(matches.filter(({ item }) => item.course.id === entry.id).map(match => match.path), Object.values(paths));
-        if (shared) paths[courseKey(entry)] = shared;
-      });
+    courses.filter(course => !sure[courseKey(course)]).forEach(course => {
+      const shared = sharedFolder(matches.filter(({ item }) => item.course.id === course.id).map(match => inside(match.path)), Object.values(paths));
+      const path = shared || likely[courseKey(course)];
+      if (path) paths[courseKey(course)] = path;
+    });
+    if (savesHere) {
+      ownFolders = folders;
+      // A folder the student typed or corrected stays, as long as it is still there
+      const kept = Object.fromEntries(Object.entries(settings.coursePaths).filter(([key, path]) => !paths[key] || folders.includes(path)));
+      const coursePaths = { ...paths, ...kept };
+      saveFolderSettings({ coursePaths, ...learnLayout(courses, coursePaths, settings), includeSeason: answers.semesters });
     }
-    const guessed = courses.filter(entry => !paths[courseKey(entry)] && likely[courseKey(entry)]);
-    guessed.forEach(entry => { paths[courseKey(entry)] = likely[courseKey(entry)]; });
-    // A folder the student typed or corrected stays, as long as it is still there
-    const kept = Object.fromEntries(Object.entries(settings.coursePaths).filter(([key, path]) => !paths[key] || ownFolders.includes(path)));
-    const coursePaths = { ...paths, ...kept };
-    saveFolderSettings({ coursePaths, ...learnLayout(courses, coursePaths, settings) });
+    const marked = markLocalFiles(matches.filter(({ item }) => !history[item.url]));
+    coursesChanged();
     redraw();
+
     const current = courses.filter(isCurrent);
-    const left = current.filter(entry => !coursePaths[courseKey(entry)]);
+    const left = savesHere ? current.filter(course => !getFolderSettings().coursePaths[courseKey(course)]) : [];
     return {
-      title: `${current.length - left.length} of ${plural(current.length, 'course')} matched to your folders`,
+      title: `${plural(Object.keys(paths).length, 'course folder')} and ${plural(marked, 'file')} recognised`,
       message: [
-        guessed.length && `Matched by a similar name, so check them in the list: ${guessed.map(entry => entry.name).join(', ')}.`,
-        left.length && `These get a new folder unless you name one: ${left.map(entry => entry.name).join(', ')}.`
-      ].filter(Boolean).join(' ') || 'New files go straight into them.'
+        left.length && `No folder yet for ${left.map(course => course.name).join(', ')}. ${left.length === 1 ? 'It gets' : 'They get'} a new one.`,
+        failed.length && `Couldn't read: ${failed.join(', ')}.`
+      ].filter(Boolean).join(' ') || 'You can change any folder in Settings, under Folders.',
+      problems: failed.length
     };
   });
 }
 
 // --- Files already on the computer ---
+async function compareWithLocal(items, local, report, signal, startAt = 0) {
+  const urls = items.map(item => item.url);
+  for (let i = 0; i < urls.length; i += 30) {
+    signal.throwIfAborted();
+    report(`Comparing ${plural(local.length, 'file')} on your computer with ${items.length} on the CMS.`, startAt + (1 - startAt) * i / urls.length);
+    await getSizes(urls.slice(i, i + 30));
+  }
+  signal.throwIfAborted();
+  return matchLocalFiles(items, local, readStore(KEYS.sizes));
+}
+
+function markLocalFiles(matches) {
+  if (!matches.length) return 0;
+  const paths = new Map(matches.map(match => [match.item, match.path]));
+  changeHistory(`${plural(matches.length, 'file')} found in your folder`, 'They are marked "In your folder".',
+    () => markItems([...paths.keys()], 'folder', item => ({ path: paths.get(item) })));
+  return matches.length;
+}
+
 async function findOwnFiles(files) {
   const local = [...files].map(file => ({ name: file.name, size: file.size, path: file.webkitRelativePath || file.name }));
   const history = getHistory();
@@ -264,21 +350,8 @@ async function findOwnFiles(files) {
     return;
   }
   await runPageWork('Looking for your files', async (report, signal) => {
-    report(`Comparing ${plural(local.length, 'file')} on your computer with ${items.length} on the CMS.`, 0.1);
-    const urls = items.map(item => item.url);
-    for (let i = 0; i < urls.length; i += 30) {
-      signal.throwIfAborted();
-      await getSizes(urls.slice(i, i + 30));
-      report('Reading file sizes from the CMS.', (i + 30) / urls.length);
-    }
-    signal.throwIfAborted();
-    const matches = matchLocalFiles(items, local, readStore(KEYS.sizes));
-    if (matches.length) {
-      const paths = new Map(matches.map(match => [match.item, match.path]));
-      changeHistory(`${plural(matches.length, 'file')} found in your folder`, 'They are marked "In your folder".',
-        () => markItems([...paths.keys()], 'folder', item => ({ path: paths.get(item) })));
-    }
-    return { title: 'Search finished', message: matches.length ? `${matches.length} of ${items.length} files matched.` : 'None of your files matched. Matching needs the same size and name.' };
+    const marked = markLocalFiles(await compareWithLocal(items, local, report, signal));
+    return { title: 'Search finished', message: marked ? `${marked} of ${items.length} files matched.` : 'None of your files matched. Matching needs the same size and name.' };
   });
 }
 
@@ -373,7 +446,10 @@ function downloadControls() {
     section('Marks',
       option('autoMarkDownloaded', 'Mark files once they finish downloading'),
       el('div', { class: 'guc-row' },
-        el('span', { class: 'guc-row-text' }, 'Files you already have', el('small', {}, 'Pick your course folder. Files are only compared by name and size, never uploaded.')),
+        el('span', { class: 'guc-row-text' }, 'Set up from my whole folder', el('small', {}, 'Pick the folder with all your courses. It recognises semester and course folders and marks the files you have. Nothing is uploaded.')),
+        button('Pick folder', { icon: 'folder', onclick: () => pickFiles(files => setUpFromFolder(files)) })),
+      el('div', { class: 'guc-row' },
+        el('span', { class: 'guc-row-text' }, 'Files you already have', el('small', {}, 'Only marks files, from any folder. Files are only compared by name and size, never uploaded.')),
         button('Find them', { icon: 'folder', onclick: () => pickFiles(findOwnFiles) })))
   ];
 }

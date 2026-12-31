@@ -305,6 +305,8 @@ label.guc-row { cursor: pointer; }
 .guc-path { font-family: ui-monospace, Consolas, monospace; overflow-wrap: anywhere; user-select: all; }
 .guc-stack > .guc-path { display: block; padding: 11px 14px; border-radius: 9px; background: var(--guc-sunken); }
 .guc-details .guc-stack { padding: 6px 4px 14px; }
+.guc-matches { margin: 0; padding: 4px 0 10px; list-style: none; display: grid; gap: 8px; max-height: 220px; overflow-y: auto; overflow-wrap: anywhere; }
+.guc-matches small { display: block; }
 .guc-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .guc-swatches { display: flex; flex: none; gap: 7px; }
 .guc-ui .guc-swatch { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--guc-accent); color: #fff; }

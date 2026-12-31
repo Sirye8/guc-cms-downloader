@@ -649,7 +649,7 @@ function learnLayout(courses, coursePaths, settings) {
   return {
     seasonNames,
     includeSeason: placed.some(course => coursePaths[courseKey(course)].includes('/')),
-    courseFormat: mostCommon(formats) || settings.courseFormat
+    courseFormat: mostCommon(formats.reverse()) || settings.courseFormat // courses come oldest first, so a tie goes to the newest
   };
 }
 

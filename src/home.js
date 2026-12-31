@@ -257,14 +257,18 @@ async function downloadSemester(courses, season) {
   if (confirmed) startDownloads(withVideos ? [...files, ...videos] : files);
 }
 
-function startAllCoursesPage() {
-  document.querySelectorAll(`table[id^="${PAGE_ID}r1_GridView1_"]`).forEach(table => {
-    const card = table.closest('.card');
-    const header = card.querySelector('.menu-header-content');
+// One entry for each semester on the page
+function readAllCourses(doc) {
+  return [...doc.querySelectorAll(`table[id^="${PAGE_ID}r1_GridView1_"]`)].map(table => {
+    const header = table.closest('.card').querySelector('.menu-header-content');
     // The heading reads like "Season : 70 , Title: Winter 2026"
     const season = header.textContent.match(/(winter|spring|summer|fall|autumn)\s*\d{4}/i)?.[0] || header.textContent.replace(/\s+/g, ' ').trim();
-    const courses = readCourseTable(table, season);
-    if (!courses.length) return;
+    return { header, season, courses: readCourseTable(table, season) };
+  }).filter(({ courses }) => courses.length);
+}
+
+function startAllCoursesPage() {
+  readAllCourses(document).forEach(({ header, season, courses }) => {
     rememberCourses(courses);
     header.append(el('div', { class: 'guc-ui guc-group guc-season' },
       button('Download semester', { icon: 'download', onclick: () => downloadSemester(courses, season) }),

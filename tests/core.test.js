@@ -136,6 +136,8 @@ test('new courses follow the layout of the existing folders', () => {
   const settings = core.getFolderSettings();
   const learned = plain(core.learnLayout([course, volcanoes], { ASTR101: 'Semester 3/ASTR101 - Introduction to Astronomy' }, settings));
   assert.deepEqual(learned, { seasonNames: { 'Winter 2026': 'Semester 3' }, includeSeason: true, courseFormat: 'dash' });
+  const mixed = core.learnLayout([optics, course], { PHYS130: 'Semester 2/PHYS130 - Optics Lab', ASTR101: 'Semester 3/(ASTR101) Introduction to Astronomy' }, settings);
+  assert.equal(mixed.courseFormat, 'brackets');
 });
 
 test('a folder link saves into existing course folders and turns the save menu off', () => {

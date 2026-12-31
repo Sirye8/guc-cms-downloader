@@ -35,7 +35,7 @@ function isCurrent(entry) {
   return Number(entry.sid) === newest;
 }
 
-// The CMS cuts sidebar names to "(|NETW905|..."
+// The CMS cuts sidebar names to "(|ASTR101|..."
 function improveSidebar() {
   const on = getGeneralSettings().sidebarNames;
   const courses = readStore(KEYS.courses);

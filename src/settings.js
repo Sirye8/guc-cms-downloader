@@ -54,7 +54,7 @@ function folderControls(course) {
   const preview = el('code', { class: 'guc-path' });
   const sample = course?.items[0] || {
     filename: 'Lecture 5 - Routing.pdf', category: 'Lectures', weekNumber: 5, weekDate: '2026-11-07',
-    course: course || { code: 'NETW706', name: 'Local Area Networks', season: 'Winter 2026' }
+    course: course || { code: 'ASTR101', name: 'Introduction to Astronomy', season: 'Winter 2026' }
   };
   const updatePreview = () => {
     const path = buildDownloadPath(sample, Boolean(saveFolder)).split('/');
@@ -76,7 +76,7 @@ function folderControls(course) {
       toggleRow('Semester folder', 'Goes above the course folders', now.includeSeason, set('includeSeason', drawLayers)),
       now.includeSeason ? el('div', { class: 'guc-nested' }, seasons.map(season =>
         textRow(season, '', now.seasonNames[season] || '', renameSeason(season), { placeholder: season, 'aria-label': `Folder name for ${season}` }))) : '',
-      selectRow('Course folder', '', { brackets: '(NETW706) Local Area Networks', dash: 'NETW706 - Local Area Networks', name: 'Local Area Networks' }, now.courseFormat, set('courseFormat')),
+      selectRow('Course folder', '', { brackets: '(ASTR101) Introduction to Astronomy', dash: 'ASTR101 - Introduction to Astronomy', name: 'Introduction to Astronomy' }, now.courseFormat, set('courseFormat')),
       course ? textRow('Name for this course', course.name, now.subjectMappings[course.code || course.name] || '', value => {
         const names = { ...getFolderSettings().subjectMappings, [course.code || course.name]: value.trim() };
         if (!value.trim()) delete names[course.code || course.name];

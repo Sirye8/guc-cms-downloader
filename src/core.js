@@ -44,7 +44,7 @@ const FOLDER_DEFAULTS = {
   enabled: true,
   mainFolder: 'GUC CMS',
   includeSeason: true,
-  seasonNames: {}, // "Winter 2026" -> "Semester 9"
+  seasonNames: {}, // "Winter 2026" -> "Semester 3"
   courseFormat: 'brackets', // 'brackets' (CODE) Name | 'dash' CODE - Name | 'name' Name
   subjectMappings: {}, // course code -> custom folder name
   includeCategoryFolders: false,

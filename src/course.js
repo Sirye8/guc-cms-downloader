@@ -441,7 +441,7 @@ function setupCourse() {
     if (changes.texts.has(text)) element.classList.add('guc-fresh');
   });
 
-  // "(|NETW706|) Local Area Networks (303)" reads better as "Local Area Networks"
+  // "(|ASTR101|) Introduction to Astronomy (303)" reads better as "Introduction to Astronomy"
   const label = document.getElementById(`${PAGE_ID}LabelCourseName`);
   if (label && !label.dataset.gucText) {
     label.dataset.gucText = label.textContent.trim();

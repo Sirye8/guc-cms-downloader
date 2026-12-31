@@ -7,7 +7,7 @@ const core = require('./load.js')([
 ]);
 
 const plain = value => JSON.parse(JSON.stringify(value));
-const course = { id: '1', code: 'NETW706', name: 'Local Area Networks', season: 'Winter 2026' };
+const course = { id: '1', code: 'ASTR101', name: 'Introduction to Astronomy', season: 'Winter 2026' };
 const item = (filename, extra = {}) => ({ filename, category: 'Lectures', weekNumber: 5, weekDate: '2026-11-07', url: `https://cms.guc.edu.eg/${filename}`, course, ...extra });
 const reset = () => Object.values(core.KEYS).forEach(key => core.writeStore(key, null));
 
@@ -31,20 +31,20 @@ test('week 1 is the oldest week, even without zero-padded dates', () => {
 });
 
 test('course names split into code and name', () => {
-  assert.deepEqual(plain(core.parseCourseName('(|NETW706|) Local Area Networks (303)')), { code: 'NETW706', name: 'Local Area Networks' });
+  assert.deepEqual(plain(core.parseCourseName('(|ASTR101|) Introduction to Astronomy (303)')), { code: 'ASTR101', name: 'Introduction to Astronomy' });
 });
 
 test('new users get main, semester and course folders', () => {
   reset();
-  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf')), 'GUC CMS/Winter 2026/(NETW706) Local Area Networks/Lecture 5.pdf');
-  core.saveSetting(core.KEYS.folders, 'seasonNames', { 'Winter 2026': 'Semester 9' });
-  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf'), true), 'Semester 9/(NETW706) Local Area Networks/Lecture 5.pdf');
+  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf')), 'GUC CMS/Winter 2026/(ASTR101) Introduction to Astronomy/Lecture 5.pdf');
+  core.saveSetting(core.KEYS.folders, 'seasonNames', { 'Winter 2026': 'Semester 3' });
+  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf'), true), 'Semester 3/(ASTR101) Introduction to Astronomy/Lecture 5.pdf');
 });
 
 test('settings from before 4.0 keep their folder layout', () => {
   reset();
   core.writeStore(core.KEYS.folders, { enabled: true, mainFolder: 'Uni', includeWeekFolders: true, weekFormat: 'week_only', subjectMappings: {} });
-  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf')), 'Uni/NETW706 - Local Area Networks/Week 5/Lecture 5.pdf');
+  assert.equal(core.buildDownloadPath(item('Lecture 5.pdf')), 'Uni/ASTR101 - Introduction to Astronomy/Week 5/Lecture 5.pdf');
 });
 
 test('category folders, name patterns and corrected types work together', () => {
@@ -52,7 +52,7 @@ test('category folders, name patterns and corrected types work together', () => 
   core.saveSetting(core.KEYS.folders, 'includeCategoryFolders', true);
   core.saveSetting(core.KEYS.folders, 'filenamePattern', '{week} - {title}');
   core.saveSetting(core.KEYS.folders, 'includeSeason', false);
-  assert.equal(core.buildDownloadPath(item('Quiz.pdf', { realExtension: '.html' })), 'GUC CMS/(NETW706) Local Area Networks/Lectures/W05 - Quiz.html');
+  assert.equal(core.buildDownloadPath(item('Quiz.pdf', { realExtension: '.html' })), 'GUC CMS/(ASTR101) Introduction to Astronomy/Lectures/W05 - Quiz.html');
 });
 
 test('folder names cannot climb out of the download folder', () => {

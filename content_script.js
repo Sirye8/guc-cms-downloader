@@ -137,7 +137,8 @@ function sanitizePath(pathStr) {
   if (!pathStr) return "";
   return pathStr
     .split('/')
-    .map(segment => segment.replace(/[<>:"/\\|?*]/g, '_').trim())
+    // Browsers reject folder names that start or end with a dot, including ".."
+    .map(segment => segment.replace(/[<>:"/\\|?*]/g, '_').replace(/^[.\s]+|[.\s]+$/g, ''))
     .filter(Boolean)
     .join('/');
 }
@@ -424,7 +425,7 @@ function buildDownloadPath(item) {
   } else {
     subjectFolder = item.courseDefaultFolder || courseKey;
   }
-  subjectFolder = sanitizeFilename(subjectFolder);
+  subjectFolder = sanitizePath(sanitizeFilename(subjectFolder));
   if (subjectFolder) {
     parts.push(subjectFolder);
   }

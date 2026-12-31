@@ -19,9 +19,13 @@ If you used a version before 4.0, your old folder layout is kept.
 
 ## Save outside Downloads
 
-Browsers only let extensions save inside the Downloads folder. You have two ways around it.
+Browsers only let extensions save inside the Downloads folder. You have three ways around it.
 
 **Pick a folder (Chrome and Edge).** Click **Choose any folder** in **Settings → Folders**. The browser may ask you to allow access again later. Files are saved one after another by the page, so keep the tab open until they finish. Brave turns this feature off unless you enable it in `brave://flags`.
+
+**Use the save menu (every browser).** Turn on **Start in the last folder I used** in **Settings → Folders**, and "Ask where to save each file" in your browser's download settings. The save menu then opens on the folder you saved to last, with the clean file name filled in. You pick a course's folder once, and its other files start there.
+
+The menu opens once for each file, so this suits a few files better than a whole course. The browser may also ask whether the site can download several files: choose **Allow**. Your folder settings aren't used in this mode, except for automatic downloads.
 
 **Link a folder (every browser).** A link inside Downloads can point anywhere on your drive:
 

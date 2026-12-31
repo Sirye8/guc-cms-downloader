@@ -79,7 +79,7 @@ The courses in these screenshots are made up.
 
 ### Good to know
 
-- Browsers only let extensions save inside Downloads. Chrome and Edge can use any folder you pick, and every browser can use [a folder link](docs/user-guide.md#save-outside-downloads).
+- Browsers only let extensions save inside Downloads. Chrome and Edge can use any folder you pick, and every browser can use [its save menu or a folder link](docs/user-guide.md#save-outside-downloads).
 - Some CMS videos can only be streamed, so they can't be downloaded.
 - New files are found while a CMS page is open, not in the background.
 

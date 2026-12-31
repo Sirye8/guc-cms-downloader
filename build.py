@@ -65,15 +65,10 @@ def create_packages():
         with open(updates_path, "r", encoding="utf-8") as f:
             updates_data = json.load(f)
             
-        addon_key = "guc-cms-downloader@Sirye8.github.io"
-        existing_key = None
-        for k in updates_data.get("addons", {}):
-            if k.lower() == addon_key.lower():
-                existing_key = k
-                break
-                
-        key_to_use = existing_key or addon_key
-        updates_list = updates_data.get("addons", {}).get(key_to_use, {}).get("updates", [])
+        # Firefox matches this key against the add-on id case-sensitively
+        addon_key = base_manifest["browser_specific_settings"]["gecko"]["id"]
+        addon_entry = updates_data.setdefault("addons", {}).setdefault(addon_key, {})
+        updates_list = addon_entry.setdefault("updates", [])
         
         has_v3 = any(u.get("version") == VERSION for u in updates_list)
         if not has_v3:
@@ -81,7 +76,6 @@ def create_packages():
                 "version": VERSION,
                 "update_link": "https://github.com/Sirye8/guc-cms-downloader/releases/latest/download/guc-cms-downloader.xpi"
             })
-            updates_data["addons"][key_to_use]["updates"] = updates_list
             with open(updates_path, "w", encoding="utf-8") as f:
                 json.dump(updates_data, f, indent=2)
             print(f"Updated: {updates_path}")

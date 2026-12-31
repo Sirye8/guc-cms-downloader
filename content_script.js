@@ -335,20 +335,34 @@ function extractCourseMetadata() {
   };
 }
 
-function extractWeekFolder(weekBlock, weekIndex) {
+function getWeekDateText(weekBlock) {
   const weekHeader = weekBlock.querySelector('div.card-header h2.text-big');
-  let dateText = "";
-  let weekTitle = `Week ${weekIndex + 1}`;
-  if (weekHeader && weekHeader.textContent) {
-    dateText = weekHeader.textContent.replace(/^Week:\s*/i, '').trim();
-    if (dateText) {
-      weekTitle = `Week ${weekIndex + 1} (${dateText})`;
-    }
-  }
+  return weekHeader ? weekHeader.textContent.trim().replace(/^Week:\s*/i, '').trim() : "";
+}
+
+// Week 1 is the oldest week. The CMS lists the newest week first, so number by date,
+// or count up from the bottom of the page if a date can't be read.
+function getWeekNumbers(weekBlocks) {
+  const blocks = Array.from(weekBlocks);
+  const times = blocks.map(block => {
+    const match = getWeekDateText(block).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    return match ? Date.UTC(+match[1], +match[2] - 1, +match[3]) : NaN;
+  });
+  const order = blocks.map((_, index) => index).reverse();
+  if (!times.some(Number.isNaN)) order.sort((a, b) => times[a] - times[b]);
+
+  const numbers = [];
+  order.forEach((blockIndex, position) => { numbers[blockIndex] = position + 1; });
+  return numbers;
+}
+
+function extractWeekFolder(weekBlock, weekNumber) {
+  const dateText = getWeekDateText(weekBlock);
+  const weekTitle = dateText ? `Week ${weekNumber} (${dateText})` : `Week ${weekNumber}`;
   return {
     weekTitle: sanitizeFilename(weekTitle),
     weekDate: sanitizeFilename(dateText),
-    weekNumber: weekIndex + 1
+    weekNumber: weekNumber
   };
 }
 
@@ -908,8 +922,9 @@ function processWeeks() {
   // Remove any legacy header bar checkboxes if previously injected
   document.querySelectorAll('.guc-card-header-bar, .guc-checkbox-wrapper').forEach(el => el.remove());
 
+  const weekNumbers = getWeekNumbers(weekBlocks);
   weekBlocks.forEach((weekBlock, weekIndex) => {
-    const weekInfo = extractWeekFolder(weekBlock, weekIndex);
+    const weekInfo = extractWeekFolder(weekBlock, weekNumbers[weekIndex]);
 
     const contentItemsElements = weekBlock.querySelectorAll('div.p-3 > div:last-of-type > div.card.mb-4');
     const itemsInThisWeek = [];

@@ -33,7 +33,7 @@ It also remembers what you already have, so anything a lecturer adds or replaces
 ## Highlights
 
 - **Clean names and folders.** Files go into main folder, semester and course folders, such as `Semester 3/(ASTR101) Introduction to Astronomy`. You can rename or turn off each level, and add category or week folders.
-- **Uses the folders you already have.** Pick your university folder once. The extension recognises the semester and course folders in it, marks the files you have, and saves new ones in the right place.
+- **Uses the folders you already have.** Pick your university folder once. The extension recognises the semester and course folders in it, marks the files you have, and can save new ones there too.
 - **Every course on the home page.** New files, replaced files and announcement changes are listed for all your courses, with one button to download what's new.
 - **Search everything.** Find a file in any course from the home page. Past semesters can be added to the search or downloaded whole.
 - **Know what you have.** Each mark says whether the extension downloaded the file, found it in your folder, or you marked it yourself.
@@ -54,7 +54,12 @@ From version 4.0 on, you update by running `update.cmd` (Windows) or `update.sh`
 
 ### Firefox
 
-Firefox only installs files signed by Mozilla, and 4.0 isn't signed yet. It will be added to the [4.0 release](https://github.com/Sirye8/guc-cms-downloader/releases/tag/v4.0) once it is. Until then, you can [load it from source](docs/build.md#run-from-source), which lasts until Firefox closes.
+The `.xpi` isn't signed by Mozilla, so the normal version of Firefox can only load it until you close the browser:
+
+1. Download `guc-cms-downloader.xpi` from the [latest release](https://github.com/Sirye8/guc-cms-downloader/releases/latest).
+2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and pick the file.
+
+To keep it installed, use Firefox Developer Edition, Nightly or ESR. Set `xpinstall.signatures.required` to `false` in `about:config`, then open the file in the browser. Get later versions from the releases page the same way.
 
 ## Usage
 

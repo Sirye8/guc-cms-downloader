@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GUC CMS Downloader",
-  "version": "3.3.1",
-  "description": "Downloads files from GUC CMS with organized naming, course folders, checkboxes, and bulk tools.",
+  "version": "4.0",
+  "description": "Bulk downloads, tidy folders, course zips, new-file highlights and dark themes for the GUC CMS.",
   "permissions": [
     "downloads"
   ],
@@ -10,16 +10,37 @@
     "https://cms.guc.edu.eg/*"
   ],
   "background": {
-    "service_worker": "background_script.js",
-    "scripts": ["background_script.js"]
+    "service_worker": "src/background.js",
+    "scripts": [
+      "src/background.js"
+    ]
   },
   "content_scripts": [
     {
       "matches": [
-        "https://cms.guc.edu.eg/apps/student/CourseViewStn*"
+        "https://cms.guc.edu.eg/apps/student/*"
+      ],
+      "css": [
+        "css/ui.css",
+        "css/theme.css"
       ],
       "js": [
-        "content_script.js"
+        "src/core.js",
+        "src/theme.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://cms.guc.edu.eg/apps/student/*"
+      ],
+      "js": [
+        "src/ui.js",
+        "src/downloads.js",
+        "src/settings.js",
+        "src/page.js",
+        "src/course.js",
+        "src/home.js"
       ],
       "run_at": "document_idle"
     }
@@ -31,8 +52,26 @@
   "browser_specific_settings": {
     "gecko": {
       "id": "guc-cms-downloader@Sirye8.github.io",
-      "strict_min_version": "109.0",
+      "strict_min_version": "128.0",
       "update_url": "https://sirye8.github.io/guc-cms-downloader/updates.json"
     }
-  }
+  },
+  "minimum_chrome_version": "121",
+  "action": {
+    "default_title": "Open the GUC CMS",
+    "default_icon": {
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lib/pdf-lib.esm.min.js"
+      ],
+      "matches": [
+        "https://cms.guc.edu.eg/*"
+      ]
+    }
+  ]
 }

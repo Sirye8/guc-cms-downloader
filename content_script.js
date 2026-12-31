@@ -117,6 +117,15 @@ function setItemDownloaded(url, isDownloaded, filename) {
 }
 
 // --- Sanitization & Path Helpers ---
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function sanitizeFilename(name) {
   if (!name) return "";
   return name
@@ -564,10 +573,10 @@ function showToast(title, message, progress = null, isSuccess = false, isError =
 
   toast.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-      <strong style="color: #0f172a; font-size: 14px; font-weight: 600;">${title}</strong>
+      <strong style="color: #0f172a; font-size: 14px; font-weight: 600;">${escapeHtml(title)}</strong>
       <button type="button" style="background: none; border: none; font-size: 18px; cursor: pointer; color: #64748b; line-height: 1; padding: 0 0 0 8px;" id="guc-toast-close">&times;</button>
     </div>
-    <div style="font-size: 13px; color: #334155; margin-top: 5px; word-break: break-word;">${message}</div>
+    <div style="font-size: 13px; color: #334155; margin-top: 5px; word-break: break-word;">${escapeHtml(message)}</div>
     ${progressBarHtml}
   `;
 
@@ -1081,7 +1090,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
     <div class="guc-panel-header">
       <div class="guc-panel-title">
         <i class="fa fa-download mr-2"></i> GUC CMS Downloader
-        <span class="badge badge-secondary ml-2 font-weight-normal">${courseMeta.courseCode}</span>
+        <span class="badge badge-secondary ml-2 font-weight-normal">${escapeHtml(courseMeta.courseCode)}</span>
       </div>
       <div class="d-flex align-items-center flex-wrap mt-2 mt-md-0" style="gap: 8px;">
         <button type="button" class="btn btn-outline-light btn-sm guc-header-btn" id="guc-toggle-folders-btn">
@@ -1117,17 +1126,17 @@ function addGlobalBulkPanel(allItems, courseMeta) {
           <label class="small font-weight-bold mb-1">Layer 1: Main Root Folder</label>
           <div class="input-group input-group-sm mb-1">
             <div class="input-group-prepend"><span class="input-group-text"><i class="fa fa-folder"></i></span></div>
-            <input type="text" id="guc-main-folder-input" class="form-control" value="${settings.mainFolder || ''}" placeholder="e.g. GUC CMS (leave empty for none)">
+            <input type="text" id="guc-main-folder-input" class="form-control" value="${escapeHtml(settings.mainFolder)}" placeholder="e.g. GUC CMS (leave empty for none)">
           </div>
           <small class="text-muted">Top-level directory where all courses will be placed.</small>
         </div>
 
         <!-- Subject Folder & Week Option -->
         <div class="col-md-6 mb-3">
-          <label class="small font-weight-bold mb-1">Layer 2: Subject Folder (for ${courseMeta.courseCode})</label>
+          <label class="small font-weight-bold mb-1">Layer 2: Subject Folder (for ${escapeHtml(courseMeta.courseCode)})</label>
           <div class="input-group input-group-sm mb-1">
             <div class="input-group-prepend"><span class="input-group-text"><i class="fa fa-book"></i></span></div>
-            <input type="text" id="guc-subject-folder-input" class="form-control" value="${currentSubjectFolder}" placeholder="Subject folder name">
+            <input type="text" id="guc-subject-folder-input" class="form-control" value="${escapeHtml(currentSubjectFolder)}" placeholder="Subject folder name">
             <div class="input-group-append">
               <button type="button" class="btn btn-outline-secondary" id="guc-reset-subject-btn" title="Reset to default">Reset</button>
             </div>
@@ -1175,7 +1184,7 @@ function addGlobalBulkPanel(allItems, courseMeta) {
           <div class="form-group mb-3">
             <label class="small font-weight-bold mb-1" for="guc-setting-delay">Download Queue Throttle (Delay)</label>
             <div class="input-group input-group-sm">
-              <input type="number" id="guc-setting-delay" class="form-control" min="50" max="3000" step="50" value="${genSettings.downloadDelayMs}">
+              <input type="number" id="guc-setting-delay" class="form-control" min="50" max="3000" step="50" value="${escapeHtml(genSettings.downloadDelayMs)}">
               <div class="input-group-append">
                 <span class="input-group-text">ms</span>
               </div>

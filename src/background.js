@@ -83,7 +83,7 @@ async function checkForUpdate({ askGitHub }) {
       setTimeout(() => browserAPI.runtime.reload(), 200);
       return { reloading: true };
     }
-    if (isFirefox || !askGitHub) return {}; // Firefox updates the add-on itself through docs/updates.json
+    if (!askGitHub) return {};
     const response = await fetch(LATEST_RELEASE);
     if (!response.ok) return {};
     return { latest: (await response.json()).tag_name.replace(/^v/, '') };

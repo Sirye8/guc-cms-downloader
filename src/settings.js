@@ -478,11 +478,12 @@ function backupControls() {
 function aboutControls() {
   return [
     section('',
-      el('div', { class: 'guc-row' }, el('span', { class: 'guc-row-text' }, `Version ${extensionVersion}`, el('small', { id: 'guc-update-state' }, isFirefox ? 'Firefox updates it by itself' : '')),
+      el('div', { class: 'guc-row' }, el('span', { class: 'guc-row-text' }, `Version ${extensionVersion}`),
         el('a', { class: 'guc-btn', href: `${REPO_URL}/releases`, target: '_blank', rel: 'noopener' }, 'Releases')),
       option('checkForUpdates', 'Tell me about new versions', 'Asks GitHub at most every 6 hours')),
-    isFirefox ? '' : section('Updating',
-      el('p', {}, 'This browser can\'t update an extension that isn\'t from its store, but the extension folder has an updater. Run ',
+    section('Updating', isFirefox
+      ? el('p', {}, 'Download the new .xpi from the releases page and load it the same way as the first time. Your history and settings are kept.')
+      : el('p', {}, 'This browser can\'t update an extension that isn\'t from its store, but the extension folder has an updater. Run ',
         el('code', {}, onWindows ? 'update.cmd' : 'update.sh'), ' there to get the latest release from GitHub. It can also set itself up to do that every day. The extension notices the new files and restarts itself.')),
     section('Links',
       el('p', { class: 'guc-links' },

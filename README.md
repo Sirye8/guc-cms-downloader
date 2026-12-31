@@ -122,7 +122,7 @@ GUC CMS Downloader v3.3 runs on Manifest V3 and supports Firefox, Brave, and Goo
 
 ## Privacy & Permissions
 
-- Permissions used: `downloads` (to save files with custom names and folders) and `storage` (to save your folder organization and downloaded state).
+- Permission used: `downloads` (to save files with custom names and folders). Your settings and download history are kept in the CMS site's local storage in your browser.
 - Host permission: limited to `https://cms.guc.edu.eg/*`.
 - All parsing and downloads run locally inside your browser. No external tracking or telemetry.
 - Open source under GPL-3.0.

@@ -77,12 +77,13 @@ function folderControls(course) {
       set('seasonNames')(names);
     };
     layers.replaceChildren(...[
-      saveFolder ? '' : textRow('Main folder', 'Use / for a folder inside a folder. Leave empty for none.', now.mainFolder, set('mainFolder', drawLink), { placeholder: 'No main folder' }),
+      saveFolder || now.folderLink ? '' : textRow('Main folder', 'Use / for a folder inside a folder. Leave empty for none.', now.mainFolder, set('mainFolder'), { placeholder: 'No main folder' }),
       toggleRow('Semester folder', 'Goes above the course folders', now.includeSeason, set('includeSeason', drawLayers)),
       now.includeSeason ? el('div', { class: 'guc-nested' }, seasons.map(season =>
         textRow(season, '', now.seasonNames[season] || '', renameSeason(season), { placeholder: season, 'aria-label': `Folder name for ${season}` }))) : '',
       selectRow('Course folder', '', { brackets: '(ASTR101) Introduction to Astronomy', dash: 'ASTR101 - Introduction to Astronomy', name: 'Introduction to Astronomy' }, now.courseFormat, set('courseFormat')),
-      course ? textRow('Name for this course', course.name, now.subjectMappings[course.code || course.name] || '', value => {
+      ...(saveFolder || now.folderLink ? ownFolderControls(course, updatePreview, redraw) : []),
+      course && !saveFolder && !now.folderLink ? textRow('Name for this course', course.name, now.subjectMappings[course.code || course.name] || '', value => {
         const names = { ...getFolderSettings().subjectMappings, [course.code || course.name]: value.trim() };
         if (!value.trim()) delete names[course.code || course.name];
         set('subjectMappings')(names);
@@ -97,68 +98,160 @@ function folderControls(course) {
   const place = el('div');
   const drawPlace = () => {
     place.replaceChildren(el('div', { class: 'guc-row' },
-      el('span', { class: 'guc-row-text' }, 'Save to', el('small', {}, saveFolder ? `The folder "${saveFolder.name}"` : 'Your browser\'s Downloads folder')),
+      el('span', { class: 'guc-row-text' }, 'Save to', el('small', {}, saveFolder ? `The folder "${saveFolder.name}"` : getFolderSettings().folderLink ? `${getFolderSettings().linkTarget}, through the link` : 'Your browser\'s Downloads folder')),
       canPickFolder ? el('span', { class: 'guc-group' },
         saveFolder && button('Use Downloads', { onclick: async () => { await setSaveFolder(null); redraw(); } }),
         button(saveFolder ? 'Change folder' : 'Choose any folder', { icon: 'folder', onclick: async () => {
           try {
             await setSaveFolder(await window.showDirectoryPicker({ id: 'guc-cms', mode: 'readwrite', startIn: 'documents' }));
+            saveFolderSettings({ enabled: true, folderLink: false, saveMenu: false });
             redraw();
           } catch (err) {
             if (err.name !== 'AbortError') notify({ tone: 'error', title: "Couldn't use that folder", message: err.message });
           }
         } })) : ''));
-    if (!canPickFolder) place.append(linkHelp);
   };
 
-  // Without a folder picker, a link inside Downloads can point anywhere on the drive
+  // A link inside Downloads can point anywhere on the drive, in every browser
   const command = el('code', { class: 'guc-path' });
   const target = el('input', { type: 'text', class: 'guc-field', value: settings.linkTarget, spellcheck: 'false',
-    placeholder: onWindows ? 'D:\\University\\GUC' : '/Users/you/University', 'aria-label': 'Folder to save in', oninput: event => { folder('linkTarget')(event.target.value); drawLink(); } });
+    placeholder: onWindows ? 'D:\\University' : '/Users/you/University', 'aria-label': 'Folder to save in', oninput: event => {
+      const wasOn = getFolderSettings().folderLink;
+      saveFolderSettings({ linkTarget: event.target.value, folderLink: false }); // a new place needs a new link
+      if (wasOn) redraw(); else drawLink();
+    } });
   const copy = button('Copy command', { icon: 'copy', onclick: async () => {
     await navigator.clipboard.writeText(command.textContent);
     setButton(copy, 'Copied');
     setTimeout(() => setButton(copy, 'Copy command'), 1500);
   } });
-  const steps = el('div', { class: 'guc-stack' }, command, el('div', {}, copy),
-    el('p', { class: 'guc-muted' }, onWindows
-      ? 'Press Win + R, paste it and press Enter. The main folder in Downloads then leads to your folder. It must not exist in Downloads yet, so rename or move an old one first.'
-      : 'Paste it in a terminal. The main folder in Downloads then leads to your folder. It must not exist in Downloads yet, so rename or move an old one first.'));
+  const stepsHint = el('p', { class: 'guc-muted' });
+  const linkSwitch = el('div');
+  const steps = el('div', { class: 'guc-stack' }, command, el('div', {}, copy), stepsHint, linkSwitch);
   function drawLink() {
-    const path = target.value.trim().replace(/["%$`&|<>^]/g, '').replace(/[\\/]+$/, '');
-    const name = sanitizePath(getFolderSettings().mainFolder);
-    steps.hidden = !path || !name;
+    // Quotes would end the path early in the command, and % or $ would be replaced by something else
+    const path = target.value.trim().replace(onWindows ? /["%<>|]/g : /["$`\\]/g, '').replace(/(?<=[^:\\/])[\\/]+$/, '');
+    const name = linkFolderName(path);
+    const { folderLink } = getFolderSettings();
+    steps.hidden = !name;
     command.textContent = onWindows
-      ? `cmd /k mklink /J "%USERPROFILE%\\Downloads\\${name.replaceAll('/', '\\')}" "${path}"`
+      ? `cmd /k mklink /J "%USERPROFILE%\\Downloads\\${name}" "${path}"`
       : `ln -s "${path}" "$HOME/Downloads/${name}"`;
+    stepsHint.textContent = `${onWindows ? 'Press Win + R, paste it and press Enter' : 'Paste it in a terminal'}. "${name}" in Downloads then leads to your folder. If Downloads already has a "${name}", rename or move that one first.`;
+    linkSwitch.replaceChildren(toggleRow('Save through this link', 'Turn it on after running the command. It can\'t be used together with the last folder option.', folderLink, on => {
+      saveFolderSettings({ folderLink: on, ...(on && { saveMenu: false }) });
+      redraw();
+    }));
   }
   const linkHelp = el('details', { class: 'guc-details', open: Boolean(settings.linkTarget) },
-    el('summary', {}, 'Save somewhere outside Downloads'),
+    el('summary', {}, 'Save to your own folder with a link'),
     el('div', { class: 'guc-stack' },
       el('p', {}, 'Browsers only let extensions save inside Downloads. A folder link gets around that: you run one command once, and every file lands in the folder you name here.'),
       target, steps,
       el('a', { href: `${REPO_URL}/blob/main/docs/user-guide.md#save-outside-downloads`, target: '_blank', rel: 'noopener' }, 'How this works')));
 
   const body = el('div');
-  const menuRow = toggleRow('Start in the last folder I used', 'The browser\'s save menu opens there with the file name filled in. Turn on "Ask where to save each file" in your browser first.', settings.saveMenu, folder('saveMenu', redraw));
+  const menuRow = el('div');
+  const drawMenuRow = () => menuRow.replaceChildren(toggleRow('Start in the last folder I used',
+    'The browser\'s save menu opens there with the file name filled in. Turn on "Ask where to save each file" in your browser first. It can\'t be used together with a folder link.',
+    getFolderSettings().saveMenu, on => {
+      saveFolderSettings({ saveMenu: on, ...(on && { folderLink: false }) });
+      redraw();
+    }));
   const sortRow = toggleRow('Sort files into folders', '', settings.enabled, folder('enabled', redraw));
   function redraw() {
+    const now = getFolderSettings();
     drawPlace();
     drawLayers();
     drawLink();
+    drawMenuRow();
     updatePreview();
-    menuRow.hidden = Boolean(saveFolder);
-    sortRow.hidden = usesMenu();
-    body.hidden = usesMenu() || !getFolderSettings().enabled;
+    menuRow.hidden = linkHelp.hidden = Boolean(saveFolder);
+    sortRow.hidden = usesMenu() || now.folderLink;
+    body.hidden = usesMenu() || !now.enabled;
   }
   body.append(place, layers);
   redraw();
   return [
     el('div', { class: 'guc-preview-path' }, el('small', {}, 'A file will be saved as'), preview),
     menuRow,
+    linkHelp,
     sortRow,
     body
   ];
+}
+
+const saveFolderSettings = changes => Object.entries(changes).forEach(([name, value]) => saveSetting(KEYS.folders, name, value));
+
+// --- Course folders the student already has ---
+let ownFolders = []; // folders seen in the last search, suggested while typing
+
+function ownFolderControls(course, updatePreview, redraw) {
+  const settings = getFolderSettings();
+  const known = Object.values(readStore(KEYS.courses));
+  const shown = known.filter(entry => isCurrent(entry) || settings.coursePaths[courseKey(entry)]);
+  if (course && !shown.some(entry => courseKey(entry) === courseKey(course))) shown.unshift(course);
+  const setPath = entry => value => {
+    const paths = { ...getFolderSettings().coursePaths, [courseKey(entry)]: value.trim().replaceAll('\\', '/') };
+    if (!value.trim()) delete paths[courseKey(entry)];
+    saveSetting(KEYS.folders, 'coursePaths', paths);
+    updatePreview();
+  };
+  return [
+    el('div', { class: 'guc-row' },
+      el('span', { class: 'guc-row-text' }, 'My course folders', el('small', {}, 'Pick your folder once, and each course is saved in the folder you already have for it')),
+      button('Find them', { icon: 'folder', onclick: () => pickFiles(files => findCourseFolders(files, redraw)) })),
+    el('datalist', { id: 'guc-own-folders' }, ownFolders.map(path => el('option', { value: path }))),
+    el('div', { class: 'guc-nested' }, shown.map(entry => textRow(entry.name, entry.code, settings.coursePaths[courseKey(entry)] || '', setPath(entry), {
+      placeholder: coursePath(entry, settings, false), list: 'guc-own-folders', 'aria-label': `Folder for ${entry.name}`
+    })))
+  ];
+}
+
+async function findCourseFolders(files, redraw) {
+  const settings = getFolderSettings();
+  const root = files[0]?.webkitRelativePath.split('/')[0] || '';
+  const expected = saveFolder ? saveFolder.name : linkFolderName(settings.linkTarget);
+  if (root.toLowerCase() !== expected.toLowerCase()) {
+    notify({ tone: 'error', title: 'That is a different folder', message: `Pick "${expected}" itself, the folder your files are saved in. You picked "${root}".` });
+    return;
+  }
+  const inside = file => file.webkitRelativePath.slice(root.length + 1);
+  const courses = Object.values(readStore(KEYS.courses));
+  await runPageWork('Looking for your course folders', async (report, signal) => {
+    ownFolders = foldersOf([...files].map(inside));
+    const { sure: paths, likely } = matchCourseFolders(courses, ownFolders);
+    // The files inside say more than a short name does, and also find folders named after something else
+    const missing = courses.filter(entry => isCurrent(entry) && !paths[courseKey(entry)]);
+    if (missing.length) {
+      report('Comparing file sizes for folders with other names.', 0.3);
+      const items = missing.flatMap(itemsFromStore);
+      await getSizes(items.map(item => item.url));
+      signal.throwIfAborted();
+      const local = [...files].map(file => ({ name: file.name, size: file.size, path: inside(file) }));
+      const matches = matchLocalFiles(items, local, readStore(KEYS.sizes));
+      missing.forEach(entry => {
+        const shared = sharedFolder(matches.filter(({ item }) => item.course.id === entry.id).map(match => match.path), Object.values(paths));
+        if (shared) paths[courseKey(entry)] = shared;
+      });
+    }
+    const guessed = courses.filter(entry => !paths[courseKey(entry)] && likely[courseKey(entry)]);
+    guessed.forEach(entry => { paths[courseKey(entry)] = likely[courseKey(entry)]; });
+    // A folder the student typed or corrected stays, as long as it is still there
+    const kept = Object.fromEntries(Object.entries(settings.coursePaths).filter(([key, path]) => !paths[key] || ownFolders.includes(path)));
+    const coursePaths = { ...paths, ...kept };
+    saveFolderSettings({ coursePaths, ...learnLayout(courses, coursePaths, settings) });
+    redraw();
+    const current = courses.filter(isCurrent);
+    const left = current.filter(entry => !coursePaths[courseKey(entry)]);
+    return {
+      title: `${current.length - left.length} of ${plural(current.length, 'course')} matched to your folders`,
+      message: [
+        guessed.length && `Matched by a similar name, so check them in the list: ${guessed.map(entry => entry.name).join(', ')}.`,
+        left.length && `These get a new folder unless you name one: ${left.map(entry => entry.name).join(', ')}.`
+      ].filter(Boolean).join(' ') || 'New files go straight into them.'
+    };
+  });
 }
 
 // --- Files already on the computer ---
@@ -189,9 +282,9 @@ async function findOwnFiles(files) {
   });
 }
 
-function pickOwnFiles() {
+function pickFiles(use) {
   const input = el('input', { type: 'file', webkitdirectory: true, multiple: true });
-  input.addEventListener('change', () => findOwnFiles(input.files));
+  input.addEventListener('change', () => use(input.files));
   input.click();
 }
 
@@ -281,7 +374,7 @@ function downloadControls() {
       option('autoMarkDownloaded', 'Mark files once they finish downloading'),
       el('div', { class: 'guc-row' },
         el('span', { class: 'guc-row-text' }, 'Files you already have', el('small', {}, 'Pick your course folder. Files are only compared by name and size, never uploaded.')),
-        button('Find them', { icon: 'folder', onclick: pickOwnFiles })))
+        button('Find them', { icon: 'folder', onclick: () => pickFiles(findOwnFiles) })))
   ];
 }
 

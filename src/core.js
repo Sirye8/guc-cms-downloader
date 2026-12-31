@@ -51,7 +51,9 @@ const FOLDER_DEFAULTS = {
   includeWeekFolders: false,
   weekFormat: 'week_and_date', // 'week_and_date' | 'week_only' | 'date_only'
   filenamePattern: '{title}',
-  linkTarget: '',
+  linkTarget: '', // the folder a link in Downloads leads to
+  folderLink: false, // save through that link. Never on together with saveMenu.
+  coursePaths: {}, // course code -> its folder inside the student's own folder
   saveMenu: false // let the browser's save menu open on the last folder used
 };
 
@@ -60,7 +62,10 @@ function getFolderSettings() {
   if (!saved) return structuredClone(FOLDER_DEFAULTS);
   // Settings saved before 4.0 keep the folder layout they were made with
   const before4 = 'courseFormat' in saved ? {} : { includeSeason: false, courseFormat: 'dash' };
-  return { ...structuredClone(FOLDER_DEFAULTS), ...before4, ...saved };
+  const settings = { ...structuredClone(FOLDER_DEFAULTS), ...before4, ...saved };
+  settings.folderLink = settings.folderLink && Boolean(linkFolderName(settings.linkTarget));
+  if (settings.folderLink) Object.assign(settings, { enabled: true, saveMenu: false });
+  return settings;
 }
 
 const GENERAL_DEFAULTS = {
@@ -507,8 +512,13 @@ function recordCourse(course, isVisit) {
 }
 
 // --- Folders ---
+const courseKey = course => course.code || course.name;
+
+// The link in Downloads has the name of the folder it leads to
+const linkFolderName = target => sanitizePath((target.trim().split(/[\\/]/).filter(Boolean).pop() || '').replace(/:$/, ''));
+
 function courseFolderName(course, settings) {
-  const custom = settings.subjectMappings[course.code || course.name];
+  const custom = settings.subjectMappings[courseKey(course)];
   if (custom) return custom;
   if (!course.code || settings.courseFormat === 'name') return course.name;
   return settings.courseFormat === 'dash' ? `${course.code} - ${course.name}` : `(${course.code}) ${course.name}`;
@@ -521,14 +531,126 @@ function weekFolderName(item, format) {
   return format === 'week_only' || !item.weekDate ? `Week ${item.weekNumber}` : `Week ${item.weekNumber} (${item.weekDate})`;
 }
 
+// Where a course goes inside the main folder. Its own path only counts in the student's own folder.
+function coursePath(course, settings, inOwnFolder) {
+  const own = inOwnFolder && sanitizePath(settings.coursePaths[courseKey(course)]);
+  return own || [
+    settings.includeSeason ? sanitizePath(settings.seasonNames[course.season] || course.season) : '',
+    cleanFolder(courseFolderName(course, settings))
+  ].filter(Boolean).join('/');
+}
+
 // Folders above the files of a course. A picked folder already is the main folder.
 function courseFolders(course, settings, hasPickedFolder) {
   if (!settings.enabled) return [];
-  return [
-    hasPickedFolder ? '' : sanitizePath(settings.mainFolder),
-    settings.includeSeason ? cleanFolder(settings.seasonNames[course.season] || course.season) : '',
-    cleanFolder(courseFolderName(course, settings))
-  ].filter(Boolean);
+  const main = settings.folderLink ? linkFolderName(settings.linkTarget) : sanitizePath(settings.mainFolder);
+  return [hasPickedFolder ? '' : main, coursePath(course, settings, hasPickedFolder || settings.folderLink)]
+    .join('/').split('/').filter(Boolean);
+}
+
+// --- Course folders the student already has ---
+const parentFolder = path => path.split('/').slice(0, -1).join('/');
+
+// Folders that hold these files, down to four levels. Names the browser would change are left out.
+function foldersOf(filePaths) {
+  const folders = new Set();
+  filePaths.forEach(path => {
+    const parts = path.split('/').slice(0, -1);
+    for (let depth = 1; depth <= Math.min(parts.length, 4); depth++) folders.add(parts.slice(0, depth).join('/'));
+  });
+  return [...folders].filter(folder => sanitizePath(folder) === folder);
+}
+
+const nameWords = text => text.toLowerCase().match(/\p{L}+|\p{N}+/gu) || [];
+const LINKING_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
+// Words that say what is in a folder, not which course it belongs to
+const GENERAL_WORDS = new Set(['introduction', 'intro', 'course', 'lab', 'labs', 'lecture', 'lectures', 'tutorial', 'tutorials', 'sheet', 'sheets', 'project',
+  'projects', 'assignment', 'assignments', 'quiz', 'quizzes', 'exam', 'exams', 'final', 'midterm', 'solution', 'solutions', 'notes', 'files', 'book', 'books', 'week', 'semester', 'old', 'new']);
+
+// How well a folder name fits a course, from 0 to 1: "LAN", "Local Area" and "Local Nets" all fit "Local Area Networks"
+function nameFit(folderName, courseName) {
+  const all = nameWords(courseName);
+  const course = all.filter(word => !LINKING_WORDS.has(word));
+  const folder = nameWords(folderName).filter(word => !LINKING_WORDS.has(word));
+  const telling = folder.filter(word => !GENERAL_WORDS.has(word));
+  const initials = [course, all, course.filter(word => !GENERAL_WORDS.has(word))].map(words => words.map(word => word[0]).join('')).filter(text => text.length > 1);
+  if (telling.length === 1 && initials.includes(telling[0])) return 0.95;
+
+  const same = (short, word) => short === word || (short.length >= 3 && word.startsWith(short)) || (word.length >= 4 && short.startsWith(word)) ||
+    (short.length >= 4 && short.endsWith('s') && word.startsWith(short.slice(0, -1)));
+  const found = course.filter(word => folder.some(short => same(short, word)));
+  const extra = telling.filter(short => !course.some(word => same(short, word)));
+  const tells = telling.some(short => /\p{L}/u.test(short) && !extra.includes(short));
+  if (!tells || (extra.length && found.length < course.length)) return 0;
+  return found.length / course.length - Math.min(extra.length, 9) / 100;
+}
+
+// Finds each course's folder. sure: by the course code or the full name. likely: by a short or partial name
+// that fits only one course. Both are course key -> path.
+function matchCourseFolders(courses, folders) {
+  const plainName = text => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  const lastPart = folder => folder.split('/').pop();
+  const pick = candidates => {
+    // A repeated course can be in two semesters. Take the one beside its other courses, then the later one.
+    const beside = (season, parent) => candidates.filter(({ course, found }) =>
+      course.season === season && found.some(({ folder }) => parentFolder(folder) === parent)).length;
+    const depth = ({ folder }) => folder.split('/').length;
+    return Object.fromEntries(candidates.filter(({ found }) => found.length).map(({ course, found }) => [
+      courseKey(course),
+      [...found].sort((a, b) => depth(a) - depth(b) || b.fit - a.fit ||
+        beside(course.season, parentFolder(b.folder)) - beside(course.season, parentFolder(a.folder)) ||
+        b.folder.localeCompare(a.folder, undefined, { numeric: true }))[0].folder
+    ]));
+  };
+
+  const sure = pick(courses.map(course => {
+    const code = course.code.match(/^([a-z]+)(\d+)$/i);
+    const hasCode = code && new RegExp(`(^|[^a-z0-9])${code[1]}[\\s_-]*${code[2]}(?![a-z0-9])`, 'i');
+    let found = hasCode ? folders.filter(folder => hasCode.test(lastPart(folder))) : [];
+    if (!found.length) found = folders.filter(folder => plainName(lastPart(folder)) === plainName(course.name));
+    return { course, found: found.map(folder => ({ folder, fit: 1 })) };
+  }));
+
+  const taken = Object.values(sure);
+  const free = folders.filter(folder => !taken.some(path => `${folder}/`.startsWith(`${path}/`) || path.startsWith(`${folder}/`)));
+  const likely = new Map(courses.map(course => [course, []]));
+  free.forEach(folder => {
+    const [best, second] = courses.map(course => ({ course, folder, fit: nameFit(lastPart(folder), course.name) }))
+      .filter(({ fit }) => fit > 0).sort((a, b) => b.fit - a.fit);
+    // "Networks" could be several courses. Only a whole name may win over another course that also fits.
+    if (best && (!second || (best.fit >= 0.9 && best.fit > second.fit)) && !sure[courseKey(best.course)]) likely.get(best.course).push(best);
+  });
+  return { sure, likely: pick([...likely].map(([course, found]) => ({ course, found }))) };
+}
+
+// The one folder that holds all of a course's files, for folders named after something else
+function sharedFolder(filePaths, takenFolders) {
+  if (filePaths.length < 2) return '';
+  const all = filePaths.map(path => parentFolder(path).split('/'));
+  let depth = 0;
+  while (depth < all[0].length && all.every(parts => parts[depth] === all[0][depth])) depth++;
+  const folder = all[0].slice(0, depth).join('/');
+  const holdsOthers = takenFolders.some(taken => `${taken}/`.startsWith(`${folder}/`) || `${folder}/`.startsWith(`${taken}/`));
+  return holdsOthers || sanitizePath(folder) !== folder ? '' : folder;
+}
+
+// Learns the semester folders and the way course folders are named, for courses without a folder yet
+function learnLayout(courses, coursePaths, settings) {
+  const placed = courses.filter(course => coursePaths[courseKey(course)]);
+  if (!placed.length) return {};
+  const mostCommon = values => [...groupBy(values, value => value).values()].sort((a, b) => b.length - a.length)[0]?.[0];
+  const seasonNames = { ...settings.seasonNames };
+  groupBy(placed, course => course.season).forEach((list, season) => {
+    const parent = mostCommon(list.map(course => parentFolder(coursePaths[courseKey(course)])));
+    if (parent) seasonNames[season] = parent;
+  });
+  const formats = placed.flatMap(course => ['brackets', 'dash', 'name'].filter(courseFormat =>
+    cleanFolder(courseFolderName(course, { courseFormat, subjectMappings: {} })) === coursePaths[courseKey(course)].split('/').pop()));
+  return {
+    seasonNames,
+    includeSeason: placed.some(course => coursePaths[courseKey(course)].includes('/')),
+    courseFormat: mostCommon(formats) || settings.courseFormat
+  };
 }
 
 function applyFilenamePattern(item, pattern, filename) {

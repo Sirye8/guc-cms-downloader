@@ -3,6 +3,7 @@ const { test } = require('node:test');
 const core = require('./load.js')([
   'KEYS', 'writeStore', 'readStore', 'saveSetting', 'getFolderSettings', 'cleanTitle', 'generateCleanFilename', 'classifyItemCategory',
   'getWeekNumbers', 'parseCourseName', 'buildDownloadPath', 'assignOverwriteFilenames', 'compareCourse', 'matchLocalFiles',
+  'foldersOf', 'matchCourseFolders', 'nameFit', 'sharedFolder', 'learnLayout',
   'isNewerVersion', 'formatSize', 'sanitizePath', 'getHistory', 'markItems', 'unmarkItems'
 ]);
 
@@ -83,6 +84,67 @@ test('own files match by size and name, or by a size nothing else has', () => {
     { name: 'Lecture 3.pdf', size: 7001, path: 'GUC/Lecture 3.pdf' }
   ];
   assert.deepEqual(plain(core.matchLocalFiles(items, local, sizes)).map(match => match.path), ['GUC/lecture_1 (1).pdf', 'GUC/my copy.pdf']);
+});
+
+const volcanoes = { id: '2', code: 'GEOL204', name: 'Volcanoes and Earthquakes', season: 'Winter 2026' };
+const optics = { id: '3', code: 'PHYS130', name: 'Optics Lab', season: 'Spring 2026' };
+
+test('courses find the folders the student already has', () => {
+  const folders = plain(core.foldersOf([
+    'Semester 2/PHYS 130 lab/a.pdf', 'Semester 2/(ASTR101) first try/a.pdf', 'Semester 3/(ASTR101) Introduction to Astronomy/Open Book/ASTR101 notes/b.pdf',
+    'Semester 3/volcanoes and earthquakes/c.pdf', 'Internship/ASTR1011/d.pdf', 'loose.pdf'
+  ]));
+  assert.deepEqual(plain(core.matchCourseFolders([course, volcanoes, optics], folders).sure), {
+    ASTR101: 'Semester 3/(ASTR101) Introduction to Astronomy',
+    GEOL204: 'Semester 3/volcanoes and earthquakes',
+    PHYS130: 'Semester 2/PHYS 130 lab'
+  });
+});
+
+test('short, partial and initial names find their course', () => {
+  const courses = ['Local Area Maps', 'Mobile Area Maps', 'Map Lab', 'Mathematics 1', 'Mathematics 2', 'Analysis and Design of Bridges', 'Introduction to Astronomy']
+    .map((name, i) => ({ id: String(i), code: `TEST${i}00`, name, season: 'Winter 2026' }));
+  const match = folder => {
+    const { sure, likely } = core.matchCourseFolders(courses, [folder]);
+    const key = Object.keys({ ...sure, ...likely })[0];
+    return key ? courses.find(entry => entry.code === key).name : null;
+  };
+  assert.equal(match('LAM'), 'Local Area Maps');
+  assert.equal(match('S3/local maps'), 'Local Area Maps');
+  assert.equal(match('S3/Mobile'), 'Mobile Area Maps');
+  assert.equal(match('Maps Lab'), 'Map Lab');
+  assert.equal(match('Math 2'), 'Mathematics 2');
+  assert.equal(match('ADB notes'), 'Analysis and Design of Bridges');
+  assert.equal(match('Bridges'), 'Analysis and Design of Bridges');
+  assert.equal(match('Astro'), 'Introduction to Astronomy');
+  // Could be more than one course, or none
+  ['Maps', 'Math', 'Area Maps', 'Lab 1', 'Week 1', 'Lectures', 'Internship', 'Introduction'].forEach(folder => assert.equal(match(folder), null, folder));
+});
+
+test('a folder inside a matched course folder is not taken for another course', () => {
+  const { sure, likely } = core.matchCourseFolders([course, optics], plain(core.foldersOf(['S3/ASTR101/Optics/a.pdf'])));
+  assert.deepEqual(plain({ sure, likely }), { sure: { ASTR101: 'S3/ASTR101' }, likely: {} });
+});
+
+test('a folder with another name is found by its files', () => {
+  assert.equal(core.sharedFolder(['S3/Rocks/a.pdf', 'S3/Rocks/Labs/b.pdf'], ['S3/Stars']), 'S3/Rocks');
+  assert.equal(core.sharedFolder(['S3/Rocks/a.pdf', 'S3/b.pdf'], ['S3/Stars']), '');
+  assert.equal(core.sharedFolder(['S3/Rocks/a.pdf'], []), '');
+});
+
+test('new courses follow the layout of the existing folders', () => {
+  const settings = core.getFolderSettings();
+  const learned = plain(core.learnLayout([course, volcanoes], { ASTR101: 'Semester 3/ASTR101 - Introduction to Astronomy' }, settings));
+  assert.deepEqual(learned, { seasonNames: { 'Winter 2026': 'Semester 3' }, includeSeason: true, courseFormat: 'dash' });
+});
+
+test('a folder link saves into existing course folders and turns the save menu off', () => {
+  reset();
+  core.writeStore(core.KEYS.folders, { enabled: false, saveMenu: true, folderLink: true, linkTarget: 'D:\\Study\\Uni\\', coursePaths: { ASTR101: 'Semester 3/Stars' }, seasonNames: { 'Winter 2026': 'Semester 3' } });
+  assert.equal(core.getFolderSettings().saveMenu, false);
+  assert.equal(core.buildDownloadPath(item('Lecture 1.pdf')), 'Uni/Semester 3/Stars/Lecture 1.pdf');
+  assert.equal(core.buildDownloadPath(item('Lecture 1.pdf'), true), 'Semester 3/Stars/Lecture 1.pdf');
+  reset();
 });
 
 test('history remembers where a mark came from', () => {

@@ -566,16 +566,23 @@ function showToast(title, message, progress = null, isSuccess = false, isError =
 // Listen to download progress from background script
 if (browserAPI && browserAPI.runtime && browserAPI.runtime.onMessage) {
   browserAPI.runtime.onMessage.addListener((message) => {
-    if (message.action === "downloadProgress") {
+    if (message.action === "downloadResult") {
+      if (message.success) markDownloadedAfterStart(message.url);
+    } else if (message.action === "downloadProgress") {
       const pct = Math.round((message.current / message.total) * 100);
       if (message.done) {
-        showToast(
-          "Download Complete",
-          `Successfully queued all ${message.total} files.`,
-          100,
-          true,
-          false
-        );
+        const failed = message.failedCount || 0;
+        if (failed > 0) {
+          showToast(
+            failed === message.total ? "Downloads Failed" : "Some Downloads Failed",
+            `Started ${message.completedCount} of ${message.total} files. ${failed} could not be started and were not marked as downloaded.`,
+            100,
+            false,
+            true
+          );
+        } else {
+          showToast("Downloads Started", `Started all ${message.total} files.`, 100, true, false);
+        }
       } else {
         showToast(
           `Downloading (${message.current}/${message.total})`,
@@ -590,16 +597,19 @@ if (browserAPI && browserAPI.runtime && browserAPI.runtime.onMessage) {
 }
 
 // --- Single & Bulk Download Handlers ---
+// Only called once the browser has accepted the download
+function markDownloadedAfterStart(url) {
+  if (!getGeneralSettings().autoMarkDownloaded) return;
+  const matches = allDiscoveredItems.filter(it => it.url === url);
+  setItemDownloaded(url, true, matches.length > 0 ? matches[0].filename : "");
+  matches.forEach(updateItemCardButtons);
+  refreshFilterCountsAndViews();
+}
+
 async function requestSingleDownload(item) {
   const genSettings = getGeneralSettings();
   const finalPath = buildDownloadPath(item);
   showToast("Starting Download", item.filename, null, false, false);
-
-  if (genSettings.autoMarkDownloaded) {
-    setItemDownloaded(item.url, true, item.filename);
-    updateItemCardButtons(item);
-    refreshFilterCountsAndViews();
-  }
 
   try {
     const response = await browserAPI.runtime.sendMessage({
@@ -610,6 +620,7 @@ async function requestSingleDownload(item) {
       conflictAction: genSettings.conflictAction || 'uniquify'
     });
     if (response && response.success) {
+      markDownloadedAfterStart(item.url);
       showToast("Download Started", item.filename, null, true, false);
     } else {
       showToast("Download Failed", response ? response.error : "Unknown error", null, false, true);
@@ -627,14 +638,6 @@ async function requestBulkDownload(items, description) {
   }
 
   const genSettings = getGeneralSettings();
-
-  if (genSettings.autoMarkDownloaded) {
-    items.forEach(it => {
-      setItemDownloaded(it.url, true, it.filename);
-      updateItemCardButtons(it);
-    });
-    refreshFilterCountsAndViews();
-  }
 
   showToast(
     `Bulk Download Started`,

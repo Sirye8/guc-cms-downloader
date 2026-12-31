@@ -6,6 +6,17 @@ const browserAPI = (typeof browser !== 'undefined' && browser.runtime) ? browser
 
 console.log("GUC CMS Downloader background script initialized");
 
+// The tab may be closed or reloaded while a queue is running, so ignore delivery errors
+function notifyTab(tabId, message) {
+  if (!tabId) return;
+  try {
+    const result = browserAPI.tabs.sendMessage(tabId, message);
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (e) {
+    // Ignore
+  }
+}
+
 function downloadSingleFile(itemInfo) {
   return new Promise((resolve) => {
     try {
@@ -64,19 +75,13 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         const item = items[i];
 
         // Notify content script of progress
-        if (tabId) {
-          try {
-            browserAPI.tabs.sendMessage(tabId, {
-              action: "downloadProgress",
-              current: i + 1,
-              total: items.length,
-              filename: item.displayName || item.filename,
-              done: false
-            });
-          } catch (e) {
-            // Ignore if tab was closed
-          }
-        }
+        notifyTab(tabId, {
+          action: "downloadProgress",
+          current: i + 1,
+          total: items.length,
+          filename: item.displayName || item.filename,
+          done: false
+        });
 
         const res = await downloadSingleFile(item);
         if (res.success) {
@@ -84,6 +89,7 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
         } else {
           failedCount++;
         }
+        notifyTab(tabId, { action: "downloadResult", url: item.url, success: res.success });
 
         // Throttle downloads to prevent browser flood or network dropping
         if (i < items.length - 1 && delay > 0) {
@@ -92,20 +98,14 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
       }
 
       // Notify completion
-      if (tabId) {
-        try {
-          browserAPI.tabs.sendMessage(tabId, {
-            action: "downloadProgress",
-            current: items.length,
-            total: items.length,
-            completedCount: completedCount,
-            failedCount: failedCount,
-            done: true
-          });
-        } catch (e) {
-          // Ignore
-        }
-      }
+      notifyTab(tabId, {
+        action: "downloadProgress",
+        current: items.length,
+        total: items.length,
+        completedCount: completedCount,
+        failedCount: failedCount,
+        done: true
+      });
       console.log(`Bulk download completed: ${completedCount} successful, ${failedCount} failed.`);
     })();
 

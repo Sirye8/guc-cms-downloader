@@ -1,0 +1,155 @@
+/* Themes for the CMS pages themselves. "Original" turns all of this off. */
+
+/* --- Colours (every theme except Original) --- */
+:root[data-guc-styled] { color-scheme: light; background: var(--guc-bg); }
+:root[data-guc-styled][data-guc-scheme="dark"] { color-scheme: dark; }
+[data-guc-fading] :is(body, .app-header, .app-sidebar, .app-main__outer, .card, .card-header, .guc-ui, .guc-ui *, td, th, p, h2, h4, h5) {
+  transition: background-color .24s, color .24s, border-color .24s !important;
+}
+
+[data-guc-styled] body,
+[data-guc-styled] .app-container,
+[data-guc-styled] .app-main .app-main__outer,
+[data-guc-styled] .app-theme-white.app-container { background: var(--guc-bg) !important; color: var(--guc-text); }
+[data-guc-styled] .app-page-title { background: none !important; }
+[data-guc-styled] .app-header { background: var(--guc-surface) !important; border-bottom: 1px solid var(--guc-border); }
+[data-guc-styled] .app-header .app-header__logo, [data-guc-styled] .app-sidebar .app-header__logo { background: none !important; }
+[data-guc-styled] .app-header__content { background: none; }
+[data-guc-styled] :is(h1, h2, h3, h4, h5, h6, .card-title, .menu-header-title, .timeline-title, .widget-numbers, .widget-heading, .page-title-heading, .text-dark) { color: var(--guc-text) !important; }
+[data-guc-styled] :is(.text-muted, .page-title-subheading, .widget-subheading, .vertical-timeline-element-date, .menu-header-subtitle) { color: var(--guc-muted) !important; opacity: 1 !important; }
+[data-guc-styled] .menu-header-content { color: var(--guc-text) !important; }
+[data-guc-styled] .app-main__inner a:not(.btn, .guc-ui *) { color: var(--guc-accent-text); }
+[data-guc-styled] hr { border-color: var(--guc-border); }
+
+[data-guc-styled] :is(.card, .card-header, .card-footer, .list-group-item, .modal-content, .modal-header, .modal-footer, .dropdown-menu, .popover, .bg-white, .app-inner-layout__content, .app-inner-layout__header, .dropdown-menu-header-inner.border) {
+  background-color: var(--guc-surface) !important; background-image: none; border-color: var(--guc-border) !important; color: var(--guc-text);
+}
+[data-guc-styled] .page-title-icon { background: var(--guc-surface); }
+[data-guc-styled] :is(.table, .table td, .table th) { border-color: var(--guc-border); color: var(--guc-text); background-color: transparent; }
+[data-guc-styled] .table-striped tbody tr:nth-of-type(odd) { background-color: color-mix(in oklab, var(--guc-sunken) 55%, transparent); }
+[data-guc-styled] .table-hover tbody tr:hover { background-color: var(--guc-sunken); color: var(--guc-text); }
+[data-guc-styled] .form-control { background: var(--guc-surface); border-color: var(--guc-border); color: var(--guc-text); }
+[data-guc-styled] .form-control:focus { border-color: var(--guc-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--guc-accent) 25%, transparent); }
+[data-guc-styled] .btn-primary { background-color: var(--guc-accent) !important; border-color: transparent !important; color: #fff; }
+[data-guc-styled] .btn-primary:hover { background-color: var(--guc-accent-hover) !important; }
+[data-guc-styled] .bg-primary { background-color: var(--guc-accent) !important; }
+[data-guc-styled] .text-primary { color: var(--guc-accent-text) !important; }
+[data-guc-styled] .btn.btn-danger[id*="ButtonGo"], [data-guc-styled] .btn.btn-danger[id*="Button"][style*="243b55"] { background-color: var(--guc-accent) !important; border-color: transparent !important; }
+[data-guc-styled] .vertical-timeline::before { background: var(--guc-border); }
+[data-guc-styled] .vertical-timeline-element-content p { color: var(--guc-muted); }
+[data-guc-styled] .vertical-timeline-element-icon .badge-dot-xl { box-shadow: 0 0 0 5px var(--guc-surface); }
+[data-guc-styled] .badge-dot-xl::before { background: var(--guc-surface); }
+[data-guc-styled] .hamburger-inner, [data-guc-styled] .hamburger-inner::before, [data-guc-styled] .hamburger-inner::after { background-color: var(--guc-accent-text) !important; }
+[data-guc-styled] .close { color: var(--guc-text); text-shadow: none; }
+[data-guc-styled] code { background: var(--guc-sunken); color: var(--guc-text); padding: 1px 5px; border-radius: 5px; }
+[data-guc-styled] .guc-ui code { background: none; padding: 0; }
+[data-guc-styled] .modal.center-block > .row { background: var(--guc-surface) !important; }
+
+[data-guc-styled] .app-sidebar { background: var(--guc-sidebar) !important; }
+[data-guc-scheme="dark"][data-guc-styled] .app-sidebar { border-right: 1px solid var(--guc-border); box-shadow: none !important; }
+[data-guc-styled] .app-sidebar .vertical-nav-menu a { color: #c8d1e0; }
+[data-guc-styled] .app-sidebar .vertical-nav-menu a .metismenu-icon { opacity: .8; }
+[data-guc-styled] .app-sidebar .vertical-nav-menu :is(a:hover, a.mm-active, li.mm-active > a) { color: #fff; background: rgb(255 255 255 / .1); }
+[data-guc-scheme="dark"][data-guc-styled] .app-header__logo .logo-src { filter: brightness(0) invert(1); opacity: .9; }
+[data-guc-scheme="dark"][data-guc-styled] .menu-header-image { opacity: .45; }
+
+/* --- Modern look --- */
+[data-guc-modern] .app-main__inner { padding: 24px 28px 90px; }
+[data-guc-modern] :is(.app-header.header-shadow, .app-sidebar.sidebar-shadow) { box-shadow: none; }
+[data-guc-modern] .app-page-title { padding: 0; margin: 0; text-align: left; }
+[data-guc-modern] .col-xl-12:has(> .card-shadow-primary) { padding: 0 15px; }
+[data-guc-modern] .app-page-title .container-fluid > .row > [class*="col-"] { padding: 0 15px; }
+[data-guc-modern] .app-page-title .page-title-heading:empty { display: none; }
+[data-guc-modern] .app-main__inner .card { border: 1px solid var(--guc-border) !important; border-radius: 16px; box-shadow: var(--guc-shadow) !important; }
+[data-guc-modern] .app-main__inner .card .card { border-radius: 12px; box-shadow: none !important; }
+[data-guc-modern] .card-header { border-radius: 16px 16px 0 0 !important; text-transform: none; }
+[data-guc-modern] .dropdown-menu-header { margin: 0; }
+[data-guc-modern] .dropdown-menu-header .dropdown-menu-header-inner { border: 0 !important; border-bottom: 1px solid var(--guc-border) !important; border-radius: 16px 16px 0 0; margin: 0; padding: 18px 20px !important; }
+[data-guc-modern] .dropdown-menu-header .menu-header-title { font-size: 17px; font-weight: 600; line-height: 1.35; }
+[data-guc-modern] .app-main__inner .row.body.card-body { padding: 18px 5px; }
+[data-guc-modern] .btn:not(.guc-ui *) { border-radius: 9px; padding: 8px 14px; font-weight: 500; font-size: 13.5px; box-shadow: none !important; transition: background-color .15s, color .15s, border-color .15s, scale .15s; }
+[data-guc-modern] .btn:not(.guc-ui *):active { scale: .97; }
+[data-guc-modern] .form-control { border-radius: 9px; }
+[data-guc-modern] .modal-content { border-radius: 18px; overflow: hidden; box-shadow: var(--guc-shadow-high); }
+[data-guc-modern] .modal.fade .modal-dialog { transition: transform .26s var(--guc-ease); }
+
+[data-guc-modern] .table-bordered, [data-guc-modern] .table-bordered :is(td, th) { border-left: 0; border-right: 0; }
+[data-guc-modern] .table :is(td, th) { padding: 12px 14px; vertical-align: middle; }
+[data-guc-modern] .table th { border-top: 0; font-weight: 600; font-size: 13px; color: var(--guc-muted); }
+[data-guc-modern] .table-striped tbody tr:nth-of-type(odd) { background: none; }
+[data-guc-modern] .table tbody tr { transition: background-color .15s; }
+
+[data-guc-modern] .app-sidebar .vertical-nav-menu a { border-radius: 9px; margin: 2px 0; height: auto; min-height: 38px; line-height: 1.35; display: flex; align-items: center; padding-top: 7px; padding-bottom: 7px; white-space: normal; transition: background-color .15s, color .15s; }
+[data-guc-modern] .app-sidebar .vertical-nav-menu ul > li > a { padding-left: 14px; }
+[data-guc-modern] .app-sidebar .vertical-nav-menu ul > li > a .metismenu-icon:not([class*="pe-"]) { display: none; }
+[data-guc-modern] .app-sidebar .guc-side-count { margin-left: auto; }
+[data-guc-modern] .app-sidebar .vertical-nav-menu ul::before { background: rgb(255 255 255 / .16); width: 1px; }
+
+/* The CMS throws its notifications in from the side. Here they are just there. */
+[data-guc-modern] .vertical-timeline .bounce-in { animation: none !important; }
+[data-guc-modern] .vertical-timeline::before { width: 2px; left: 68px; }
+[data-guc-modern] .vertical-timeline-element-content .timeline-title { text-transform: none; font-size: 13.5px; font-weight: 600; }
+
+/* Course page: small banner, numbers in one line, quieter file cards */
+[data-guc-modern] .card-shadow-primary .dropdown-menu-header-inner { position: relative; padding: 24px 26px 20px !important; background: var(--guc-surface) !important; }
+[data-guc-modern] .card-shadow-primary .menu-header-image { opacity: .14; filter: saturate(.7); }
+[data-guc-modern] .card-shadow-primary { overflow: hidden; }
+[data-guc-modern] .card-shadow-primary .menu-header-content { display: block; padding: 0; text-align: left !important; }
+[data-guc-modern] .menu-header-content { padding: 0; }
+[data-guc-modern] .card-shadow-primary .menu-header-title { font-size: 24px; letter-spacing: -.01em; text-wrap: balance; }
+[data-guc-modern] .card-shadow-primary .menu-header-subtitle { margin: 6px 0 0; font-size: 14px; }
+[data-guc-modern] .card-shadow-primary .menu-header-btn-pane { display: none; }
+[data-guc-modern] .card-shadow-primary .list-group-item { padding: 14px 26px 6px; border: 0; }
+[data-guc-modern] .card-shadow-primary .widget-content-wrapper > .row { gap: 6px 26px; margin: 0; }
+[data-guc-modern] .card-shadow-primary .widget-content-wrapper > .row > div { flex: 0 0 auto; width: auto; max-width: none; padding: 0; }
+[data-guc-modern] .card-shadow-primary .widget-content-left { padding: 0 !important; }
+[data-guc-modern] .app-main__inner .card.widget-chart { flex-direction: row; align-items: baseline; gap: 7px; margin: 0 !important; padding: 0; border: 0 !important; background: none !important; }
+[data-guc-modern] .widget-chart .icon-wrapper { display: none; }
+[data-guc-modern] .widget-chart .widget-numbers { margin: 0; font-size: 17px; font-weight: 600; line-height: 1.4; font-variant-numeric: tabular-nums; }
+[data-guc-modern] .widget-chart .widget-subheading { margin: 0; font-size: 14px; }
+[data-guc-modern] .card-shadow-primary > br, [data-guc-modern] [id$="_desc"] ~ :is(hr, br), [data-guc-modern] .col-xl-12 > br:has(+ [id$="_desc"]) { display: none; }
+[data-guc-modern] [id$="content_desc"] { padding: 4px 26px 22px !important; line-height: 1.6; }
+
+[data-guc-modern] .app-main__inner .weeksdata { margin-bottom: 22px !important; overflow: hidden; }
+[data-guc-modern] .weeksdata > .card-header { border-radius: 0 !important; border-bottom: 1px solid var(--guc-border); }
+[data-guc-modern] .weeksdata .text-big { margin: 0; font-size: 17px; font-weight: 600; }
+[data-guc-modern] .weeksdata > .p-3 { padding: 16px 18px 18px !important; }
+[data-guc-modern] .weeksdata > .p-3 > div > div:first-child > strong { font-weight: 600; font-size: 13px; color: var(--guc-muted); }
+[data-guc-modern] .weeksdata > .p-3 > div:last-of-type > strong { display: none; }
+[data-guc-modern] .weeksdata .p2 { margin: 2px 0 14px !important; }
+[data-guc-modern] .weeksdata .guc-card { margin-bottom: 10px !important; }
+[data-guc-modern] .weeksdata .guc-card:hover { border-color: color-mix(in oklab, var(--guc-accent) 40%, var(--guc-border)) !important; }
+[data-guc-modern] .weeksdata .guc-card.is-selected { border-color: var(--guc-accent) !important; box-shadow: 0 0 0 1px var(--guc-accent) !important; }
+[data-guc-modern] .guc-card > .card-body { padding: 16px 16px 12px 52px; }
+[data-guc-modern] .guc-card .complaint, [data-guc-modern] .guc-card .close1 { background: none !important; border-color: transparent !important; color: var(--guc-muted); padding: 4px 8px; font-size: 13px; }
+[data-guc-modern] .guc-card :is(.complaint, .close1):hover { color: var(--guc-bad); background: var(--guc-sunken) !important; }
+/* The CMS puts rating and reporting on lines of their own. Here they share the line with the buttons. */
+[data-guc-modern] .guc-card > .card-body { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+[data-guc-modern] .guc-card > .card-body::before, [data-guc-modern] .guc-card > .card-body::after { display: none; }
+[data-guc-modern] .guc-card > .card-body > :is([id^="content"], .guc-note) { flex: 1 0 100%; margin: 0; }
+[data-guc-modern] .guc-card > .card-body > div:empty { display: none; }
+[data-guc-modern] .guc-card .guc-actions { margin: 0 auto 0 0; }
+[data-guc-modern] .guc-card > .card-body > div:not([class], [id]) { display: flex; flex-flow: row-reverse wrap; align-items: center; gap: 0 6px; }
+[data-guc-modern] .guc-card > .card-body > div:not([class], [id]) > div { display: flex; align-items: center; gap: 4px; }
+[data-guc-modern] .guc-card .float-right { margin: 0 !important; color: var(--guc-muted); }
+[data-guc-modern] .guc-card .float-right i { font-size: 15px !important; }
+[data-guc-modern] .rating-star { font-size: 0; white-space: nowrap; }
+[data-guc-modern] .rating-star span.star { font-size: 16px; width: 20px; text-align: center; margin-left: -20px; }
+[data-guc-modern] .rating-star input { left: 0; width: 20px; height: 24px; margin: 0; vertical-align: middle; }
+[data-guc-modern] .rating-star span.star::before { color: color-mix(in oklab, var(--guc-muted) 75%, transparent); }
+[data-guc-modern] .rating-star :is(input:hover, input:checked) + span.star::before,
+[data-guc-modern] .rating-star :is(input:hover, input:checked) + span.star ~ span.star::before { color: #e0a100; }
+
+[data-guc-modern] .app-page-title .page-title-icon { display: none; }
+[data-guc-modern] .app-page-title .row:has(> .page-title-icon) { padding: 0 15px 16px; }
+[data-guc-modern] .app-page-title .row:has(> .page-title-icon) + br, [data-guc-modern] .app-page-title .row:has(> .page-title-icon) + br + br { display: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-guc-modern]:not([data-guc-still]) .weeksdata, [data-guc-modern]:not([data-guc-still]) .guc-panel { animation: guc-rise .36s var(--guc-ease) both; }
+}
+@keyframes guc-rise { from { opacity: 0; translate: 0 10px; } }
+[data-guc-still] :is(.app-main__inner, .app-sidebar) * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+
+@media (max-width: 760px) {
+  [data-guc-modern] .app-main__inner { padding: 16px 14px 90px; }
+}

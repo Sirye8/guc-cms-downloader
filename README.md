@@ -33,9 +33,10 @@ It also remembers what you already have, so anything a lecturer adds or replaces
 ## Highlights
 
 - **Clean names and folders.** Files go into main folder, semester and course folders, such as `Semester 3/(ASTR101) Introduction to Astronomy`. You can rename or turn off each level, and add category or week folders.
+- **Uses the folders you already have.** Pick your university folder once. The extension recognises the semester and course folders in it, marks the files you have, and saves new ones in the right place.
 - **Every course on the home page.** New files, replaced files and announcement changes are listed for all your courses, with one button to download what's new.
 - **Search everything.** Find a file in any course from the home page. Past semesters can be added to the search or downloaded whole.
-- **Know what you have.** Each file is marked as downloaded by the extension, found in your own folder, or marked by you.
+- **Know what you have.** Each mark says whether the extension downloaded the file, found it in your folder, or you marked it yourself.
 - **A course in one zip.** It holds the files sorted by week and a page with the announcement, descriptions and links. You see the size first and choose whether to include videos.
 - **Preview, merge, pin and note.** Open a PDF beside the page, join several into one for printing, pin files and write short notes.
 - **Themes for the whole CMS.** Light, dark, midnight and pure black, with six accent colours and an optional modern look. **Original** gives you the normal CMS colours back.
@@ -53,7 +54,7 @@ From version 4.0 on, you update by running `update.cmd` (Windows) or `update.sh`
 
 ### Firefox
 
-Open `guc-cms-downloader.xpi` from the [latest release](https://github.com/Sirye8/guc-cms-downloader/releases/latest) in Firefox. This works from version 4.0 on, because Firefox refuses unsigned files and the 3.x ones weren't signed. Later versions install themselves.
+Firefox only installs files signed by Mozilla, and 4.0 isn't signed yet. It will be added to the [4.0 release](https://github.com/Sirye8/guc-cms-downloader/releases/tag/v4.0) once it is. Until then, you can [load it from source](docs/build.md#run-from-source), which lasts until Firefox closes.
 
 ## Usage
 
@@ -63,6 +64,8 @@ Open the [CMS](https://cms.guc.edu.eg/apps/student/HomePageStn.aspx). Your cours
   <img src="screenshots/home.webp" alt="The home page overview in dark mode, listing new files and an updated announcement for two courses" width="860">
 </p>
 
+If you already have course files on your computer, open **Settings → Downloads** and use **Set up from my whole folder**. To save new files in that folder too, [set up a folder link](docs/user-guide.md#save-outside-downloads) first.
+
 On a course page, filter by category or search, then press **Download**. Videos are left out of bulk downloads until you pick the **Videos** category.
 
 | Files, notes and selection | Preview beside the page |
@@ -71,9 +74,13 @@ On a course page, filter by category or search, then press **Download**. Videos 
 
 The palette button in the header changes the theme, and the one beside it opens the settings. Press **?** on a course page to see the keyboard shortcuts.
 
-| Themes | Folder settings |
+| Set up from your own folder | A folder for each course |
 | :---: | :---: |
-| <img src="screenshots/themes.webp" alt="The same course page in the light, dark, midnight and black themes" width="420"> | <img src="screenshots/settings.webp" alt="The Folders tab in Settings, with a preview of where a file will be saved" width="420"> |
+| <img src="screenshots/setup.webp" alt="A window listing five recognised course folders in two semesters, with switches for semester folders and past semesters" width="420"> | <img src="screenshots/settings.webp" alt="The Folders tab in Settings, with the folder of each course" width="420"> |
+
+<p align="center">
+  <img src="screenshots/themes.webp" alt="The same course page in the light, dark, midnight and black themes" width="860">
+</p>
 
 The courses in these screenshots are made up.
 
